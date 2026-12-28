@@ -210,11 +210,11 @@ jobs:
 
       - name: Upload
         env:
-          KEY: ${{ secrets.CPANEL_SSH_KEY }}
-          PASS: ${{ secrets.CPANEL_SSH_PASSPHRASE }}
-          HOST: ${{ secrets.CPANEL_HOST }}
-          USER_: ${{ secrets.CPANEL_USER }}
-          PORT: ${{ secrets.CPANEL_SSH_PORT }}
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          PASS: ${{ secrets.SSH_KEY_PASSPHRASE }}
+          HOST: ${{ secrets.SSH_HOST }}
+          USER_: ${{ secrets.SSH_USER }}
+          PORT: ${{ secrets.SSH_PORT }}
           DB_DATABASE: ${{ secrets.DB_DATABASE }}
           DB_USERNAME: ${{ secrets.DB_USERNAME }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
@@ -249,7 +249,7 @@ jobs:
 
       - name: Warm up the pages visitors open first (no events, no orders)
         env:
-          HOST: ${{ secrets.CPANEL_HOST }}
+          HOST: ${{ secrets.SSH_HOST }}
           LOCK_PASSWORD: ${{ secrets.STAGING_LOCK_PASSWORD }}
         run: |
           X=(); [ "$CLOUDFLARE" = true ] && X+=(-k); [ "$LIVE" = 0 ] && X+=(-k -u "staging:$(printf %s "$LOCK_PASSWORD" | tr -d '\r\n')")
@@ -262,7 +262,7 @@ jobs:
 
       - name: Smoke test
         env:
-          HOST: ${{ secrets.CPANEL_HOST }}
+          HOST: ${{ secrets.SSH_HOST }}
           LOCK_PASSWORD: ${{ secrets.STAGING_LOCK_PASSWORD }}
         run: |
           # Ask this server directly, even while the domain's DNS still points elsewhere
