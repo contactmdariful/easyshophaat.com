@@ -47,6 +47,7 @@ final class AzizBazarAdmin extends EdgeFunction
         try {
             return match ($action) {
                 'status' => $this->json($this->status()),
+                'list' => $this->json(['orders' => (object) AzOrders::listState((array) ($b['order_ids'] ?? []))]),
                 'save' => $this->save($b),
                 'webhook' => $this->json($this->connectWebhook()),
                 'browse' => $this->json($this->browse($b)),

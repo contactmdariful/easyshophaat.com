@@ -156,6 +156,19 @@ class AzizBazarTest extends TestCase
         $this->assertSame(3, $this->stock('M'));
     }
 
+    public function test_the_orders_list_says_which_orders_can_be_sent(): void
+    {
+        $id = $this->order($this->import()->id);
+        $other = (string) Str::uuid();
+        $admin = $this->login('admin');
+        $ask = fn () => $this->api(['action' => 'list', 'order_ids' => [$id, $other, 'x']], $admin)->assertOk();
+        $ask()->assertJsonPath("orders.$id.state", 'send')->assertJsonMissingPath("orders.$other");
+        DB::table('orders')->where('id', $id)->update(['consignment_id' => 'C1']);
+        $ask()->assertJsonPath("orders.$id.state", 'booked');
+        DB::table('orders')->where('id', $id)->update(['status' => 'shipped']);
+        $ask()->assertJsonPath("orders.$id.state", 'closed');
+    }
+
     public function test_send_blocks_own_courier_and_follows_the_stages(): void
     {
         $p = $this->import();
