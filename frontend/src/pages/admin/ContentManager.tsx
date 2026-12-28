@@ -94,7 +94,7 @@ const FooterSettingsTab = () => {
         whatsapp_message: (settings as any).whatsapp_message || '',
         copyright_text_en: settings.copyright_text_en || '',
         about_text_en: settings.about_text_en || '',
-        payment_methods: settings.payment_methods || 'bKash,Nagad,COD',
+        payment_methods: settings.payment_methods || '',
       });
     }
   }, [settings]);
@@ -226,6 +226,16 @@ const FooterSettingsTab = () => {
               />
             </div>
           </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Payment methods shown in the footer</Label>
+          <Input
+            value={formData.payment_methods}
+            onChange={(e) => setFormData({ ...formData, payment_methods: e.target.value })}
+            placeholder="Cash on Delivery, bKash, Nagad, Rocket, Visa, Mastercard"
+          />
+          <p className="text-xs text-muted-foreground">Separate with commas. Empty shows the list above. An uploaded payment image (below) replaces these names.</p>
         </div>
 
         <Button onClick={handleSave} disabled={updateSettings.isPending}>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Search, Menu, MapPin, User, Heart, X, ChevronRight, ChevronDown, Home, Flame, ShoppingBag, LayoutGrid, Compass, Phone, Info, Mail } from 'lucide-react';
+import { Search, Menu, MapPin, User, X, ChevronRight, ChevronDown, Home, Flame, ShoppingBag, LayoutGrid, Compass, Info, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -73,8 +73,8 @@ const Header = () => {
 
   const defaultMenuItems = [
     { id: '1', title_en: 'Home', url: '/', icon: 'home' },
-    { id: '2', title_en: 'Hot Deals', url: '/shop?featured=true', icon: 'flame' },
-    { id: '3', title_en: 'Shop', url: '/shop' },
+    { id: '2', title_en: 'Shop', url: '/shop' },
+    { id: '3', title_en: 'Hot Deals', url: '/shop?featured=true', icon: 'flame' },
     { id: '4', title_en: 'About', url: '/about' },
     { id: '5', title_en: 'Contact', url: '/contact' },
   ];
@@ -131,24 +131,19 @@ const Header = () => {
         </div>
       ) : null}
 
-      {/* ═══ Main bar — mobile: one glass row. Desktop (lg+): a floating rounded bar that scales with the screen:
-          every size inside it is in em, and --hb (the bar's font size) follows the viewport width, so a 1024px
-          laptop and a 2560px monitor get the same proportions. ═══ */}
-      <div className="px-2.5 pt-2 sm:px-4 lg:px-[clamp(8px,1.1vw,24px)]">
-        <div
-          className="mx-auto w-full max-w-[min(96vw,2400px)] rounded-[1.35rem] border border-border/60 bg-background/90 px-2.5 backdrop-blur-xl shadow-[0_10px_26px_-14px_hsl(var(--primary)/0.45)] sm:px-4 lg:px-[1.1em] lg:text-[length:var(--hb)] lg:rounded-[1.7em] lg:shadow-[0_14px_34px_-16px_hsl(var(--primary)/0.4)]"
-          style={{ ['--hb' as string]: 'clamp(12.5px, 0.42vw + 8.2px, 21px)' }}
-        >
-          <div className="flex items-center h-[3.25rem] sm:h-16 lg:h-[4.4em] gap-2 sm:gap-4 lg:gap-[1em]">
+      {/* ═══ Main bar: one edge-to-edge row. Desktop: logo, categories, menu, search, account and cart. ═══ */}
+      <div className="border-b border-border bg-background">
+        <div className="container mx-auto px-2 sm:px-6 lg:px-5 xl:px-8">
+          <div className="flex h-[58px] items-center gap-1 sm:gap-3 lg:h-[68px] xl:gap-3.5">
             {/* Mobile hamburger */}
             <Button
               variant="ghost"
               size="icon"
               aria-label="Open menu"
-              className="lg:hidden shrink-0 h-10 w-10 rounded-xl bg-muted/70 hover:bg-muted"
+              className="h-11 w-11 shrink-0 lg:hidden"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </Button>
 
             {/* Logo */}
@@ -162,94 +157,30 @@ const Header = () => {
                   height={50}
                   decoding="async"
                   style={{ height: `${siteInfo?.header_logo_height || 36}px` }}
-                  className={cn("w-auto max-w-[120px] lg:!h-[2.5em] lg:max-w-[12em] object-contain max-h-8 sm:max-h-none lg:max-h-[2.9em]", siteInfoLoading && !siteInfo && "invisible")}
+                  className={cn("max-h-8 w-auto max-w-[120px] object-contain sm:max-h-11 sm:max-w-[180px] lg:max-w-[150px] xl:max-w-[200px]", siteInfoLoading && !siteInfo && "invisible")}
                 />
               ) : (
-                <span className={cn("block max-w-[11rem] truncate text-base font-extrabold sm:text-lg tracking-tight text-foreground sm:max-w-[14rem] lg:max-w-[18rem] lg:text-2xl", siteInfoLoading && !siteInfo && "invisible")}>{siteName}</span>
+                <span className={cn("block whitespace-nowrap text-lg font-extrabold tracking-tight text-secondary xl:text-[22px]", siteInfoLoading && !siteInfo && "invisible")}>
+                  {siteName.endsWith('.com') ? <>{siteName.slice(0, -4)}<span className="text-primary">.com</span></> : siteName}
+                </span>
               )}
             </Link>
 
-            {/* Desktop search — always visible, shrinks and grows with the space left */}
-            <form onSubmit={handleSearch} role="search" className="relative hidden lg:flex items-center flex-1 min-w-[8em] h-[2.9em] mx-[0.6em] rounded-full border-2 border-primary bg-background pl-[0.9em] pr-[0.2em] focus-within:ring-2 focus-within:ring-primary/40">
-              <Search className="h-[1.3em] w-[1.3em] shrink-0 text-foreground/70" />
-              <input
-                type="search"
-                aria-label="Search products"
-                placeholder="Search products..."
-                {...inputProps('desktop')}
-                className="min-w-0 flex-1 bg-transparent px-[0.7em] text-[1em] text-foreground placeholder:text-muted-foreground outline-none [&::-webkit-search-cancel-button]:hidden"
-              />
-              <button type="submit" aria-label="Search" className="flex h-[2.45em] shrink-0 items-center justify-center rounded-full bg-primary px-[1.1em] text-primary-foreground shadow transition-colors hover:bg-primary/90">
-                <Search className="h-[1.3em] w-[1.3em]" />
-              </button>
-              {box('desktop', 'min-w-[22rem]')}
-            </form>
-
-            {/* Actions — right side */}
-            <div className="flex items-center gap-1.5 lg:gap-[0.6em] ml-auto lg:ml-0 shrink-0">
-              {/* Mobile: search icon opens the search box under the bar */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className={cn("lg:hidden h-10 w-10 rounded-xl hover:bg-muted", searchOpen ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-muted/70")}
-                aria-label={searchOpen ? "Close search" : "Search"}
-                aria-expanded={searchOpen}
-                onClick={() => setSearchOpen((o) => !o)}
-              >
-                {searchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
-              </Button>
-
-              {/* Phone (very wide screens only) */}
-              {siteInfo?.phone && (
-                <a href={`tel:${siteInfo.phone}`} className="hidden min-[1700px]:flex items-center gap-1.5 text-[0.95em] text-muted-foreground hover:text-primary transition-colors px-2 whitespace-nowrap">
-                  <Phone className="h-[1.1em] w-[1.1em]" />
-                  <span className="font-medium">{siteInfo.phone}</span>
-                </a>
-              )}
-
-              {/* Account */}
-              <Link
-                to={user && !isAdmin && !isStaff ? "/account" : "/customer/login"}
-                aria-label={user && !isAdmin && !isStaff ? "My account" : "Login"}
-                className="hidden lg:flex h-[2.9em] w-[2.9em] items-center justify-center rounded-[0.9em] border border-border/70 bg-background text-foreground shadow-sm transition-all hover:border-primary/50 hover:text-primary"
-              >
-                <User className="h-[1.45em] w-[1.45em]" />
-              </Link>
-
-              {/* Wishlist */}
-              <Link
-                to="/account/wishlist"
-                aria-label="Wishlist"
-                className="hidden lg:flex h-[2.9em] w-[2.9em] items-center justify-center rounded-[0.9em] border border-border/70 bg-background text-foreground shadow-sm transition-all hover:border-primary/50 hover:text-primary"
-              >
-                <Heart className="h-[1.45em] w-[1.45em]" />
-              </Link>
-              {/* Cart */}
-              <div className="flex items-center">
-                <CartPopover />
-              </div>
-            </div>
-          </div>
-          {/* Desktop second row: categories and menu */}
-          <div className="hidden lg:flex items-center gap-[0.6em] border-t border-border/60">
             {/* Categories dropdown (outside the scrolling link list, so the menu is never clipped) */}
             <div
-              className="relative hidden lg:block shrink-0"
+              className="relative hidden h-full shrink-0 items-center lg:flex"
               onMouseEnter={() => setCategoryDropdownOpen(true)}
               onMouseLeave={() => setCategoryDropdownOpen(false)}
             >
-              <button className={cn(
-                "flex items-center gap-[0.45em] px-[0.9em] h-[2.7em] text-[1em] font-semibold rounded-full transition-all whitespace-nowrap",
-                "bg-primary text-primary-foreground hover:bg-primary/90"
-              )}>
-                <LayoutGrid className="h-[1.2em] w-[1.2em]" />
+              <button type="button" aria-expanded={categoryDropdownOpen} onClick={() => setCategoryDropdownOpen((o) => !o)} className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-2.5 xl:px-3 text-[13px] font-bold text-primary-foreground transition-colors hover:bg-primary/90 xl:text-sm">
+                <LayoutGrid className="h-4 w-4" />
                 Categories
-                <ChevronDown className={cn("h-[1em] w-[1em] transition-transform duration-200", categoryDropdownOpen && "rotate-180")} />
+                <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", categoryDropdownOpen && "rotate-180")} />
               </button>
 
               {/* Mega dropdown */}
               {categoryDropdownOpen && (
-                <div className="absolute left-0 top-full pt-2 z-50 text-sm">
+                <div className="absolute left-0 top-full z-50 text-sm">
                   <div className="w-[320px] bg-card border border-border/60 rounded-2xl shadow-2xl py-2 animate-in fade-in slide-in-from-top-2 duration-150">
                     {categoryTree?.map((cat) => (
                       <div key={cat.id} className="relative group/cat">
@@ -298,32 +229,68 @@ const Header = () => {
               )}
             </div>
 
-            {/* Desktop nav — links with an underline on the current page */}
-            <nav aria-label="Main" className="hidden lg:flex items-center gap-[0.2em] min-w-0 flex-1 py-[0.55em] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {/* Desktop menu — the current page is underlined */}
+            <nav aria-label="Main" className="hidden h-full min-w-0 items-center overflow-x-auto lg:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {navItems.map((item) => {
                 const active = isNavActive(item.url);
-                const icon = getNavIcon(item);
                 return (
                   <Link
                     key={item.id}
                     to={item.url}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      "relative flex shrink-0 items-center gap-[0.4em] px-[0.9em] h-[2.7em] text-[1em] font-semibold whitespace-nowrap rounded-full transition-all",
-                      active
-                        ? "text-primary bg-primary/10 after:absolute after:left-[18%] after:right-[18%] after:-bottom-[0.45em] after:h-[0.25em] after:rounded-full after:bg-primary"
-                        : "text-foreground/80 hover:text-foreground hover:bg-muted",
-                      item.title_en === 'Hot Deals' && "ml-auto bg-primary/10 text-primary"
+                      "flex h-full shrink-0 items-center whitespace-nowrap border-b-[3px] px-1.5 pt-[3px] text-[13px] font-semibold transition-colors xl:px-[11px] xl:text-sm",
+                      active ? "border-primary text-primary" : "border-transparent text-foreground hover:text-primary"
                     )}
                   >
-                    {icon && <span className="hidden min-[1120px]:contents">{icon}</span>}
                     {item.title_en}
                   </Link>
                 );
               })}
             </nav>
 
+            {/* Desktop search — compact, gives up width first on smaller screens */}
+            <form onSubmit={handleSearch} role="search" className="relative ml-auto hidden h-[42px] w-[180px] min-w-[120px] shrink rounded-lg xl:w-[270px] border border-border bg-muted/50 focus-within:border-primary lg:flex">
+              <input
+                type="search"
+                aria-label="Search products"
+                placeholder="Search products..."
+                {...inputProps('desktop')}
+                className="w-full min-w-0 flex-1 rounded-l-lg bg-transparent px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+              />
+              <button type="submit" aria-label="Search" className="flex w-11 shrink-0 items-center justify-center rounded-r-[7px] bg-primary text-primary-foreground transition-colors hover:bg-primary/90">
+                <Search className="h-[18px] w-[18px]" />
+              </button>
+              {box('desktop', 'left-auto min-w-[22rem]')}
+            </form>
+
+            {/* Actions — right side */}
+            <div className="ml-auto flex shrink-0 items-center lg:ml-0">
+              {/* Mobile: search icon opens the search box under the bar */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn("h-11 w-11 lg:hidden", searchOpen && "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground")}
+                aria-label={searchOpen ? "Close search" : "Search"}
+                aria-expanded={searchOpen}
+                onClick={() => setSearchOpen((o) => !o)}
+              >
+                {searchOpen ? <X className="h-[22px] w-[22px]" /> : <Search className="h-[22px] w-[22px]" />}
+              </Button>
+
+              {/* Account */}
+              <Link
+                to={user && !isAdmin && !isStaff ? "/account" : "/customer/login"}
+                aria-label={user && !isAdmin && !isStaff ? "My account" : "Login"}
+                className="flex h-11 w-11 items-center justify-center text-foreground transition-colors hover:text-primary"
+              >
+                <User className="h-[22px] w-[22px]" />
+              </Link>
+
+              <CartPopover />
+            </div>
           </div>
+
           {/* Mobile and tablet: slides open under the bar when the search icon is tapped */}
           {searchOpen && (
             <form onSubmit={handleSearch} className="relative pb-2.5 animate-in fade-in slide-in-from-top-1 duration-150 lg:hidden">
