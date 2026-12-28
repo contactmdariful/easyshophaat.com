@@ -16,7 +16,7 @@ interface ProductGridProps {
 
 const ProductGrid = ({ products, isLoading, title, skeletonCount = 10, withSidebar = false }: ProductGridProps) => {
   // Four per row at most (owner, Dec 2026); next to the shop's filter column four fit from 1280 px.
-  const cols = withSidebar ? 'grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
+  const cols = withSidebar ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
   const { t } = useLanguage();
   const { getRating } = useProductRatings();
 
