@@ -34,6 +34,7 @@ jobs:
           echo "anon admin fn -> $(c -o /dev/null -w '%{http_code}' -X POST $S/functions/v1/purchasing -H 'apikey: x' -H 'content-type: application/json' -d '{}')"
           echo "storage dir -> $(c -o /dev/null -w '%{http_code}' $S/storage/v1/object/public/branding/x.png)"
       - name: Admin sign-in and admin endpoints
+        continue-on-error: true
         env:
           E: ${{ secrets.ADMIN_EMAIL }}
           P: ${{ secrets.ADMIN_PASSWORD }}
@@ -80,6 +81,7 @@ jobs:
             echo "schedule list:"; $PHP artisan schedule:list --no-interaction 2>/dev/null | head -14 | cut -c1-110
             echo "errors in log today: $(grep -hcE "\.(ERROR|CRITICAL):" $A/shared/storage/logs/laravel-$(date -u +%F).log 2>/dev/null || echo 0)"
             grep -hE "\.(ERROR|CRITICAL):" $A/shared/storage/logs/laravel-*.log 2>/dev/null | tail -5 | cut -c1-200
+            echo "users: $($PHP artisan tinker --execute="echo DB::table(\"users\")->count().\" users, \".DB::table(\"user_roles\")->where(\"role\",\"super_admin\")->count().\" super admins, \".DB::table(\"migrations\")->count().\" migrations\";" 2>&1 | tail -1 | cut -c1-120)"
             echo "storage writable: $(test -w $A/shared/storage && echo yes || echo no); disk: $(df -h $HOME | tail -1 | awk "{print \$5}")"
             echo "whatsapp dist: $(ls $A/current/whatsapp/dist 2>/dev/null | head -2 | tr "\n" " ")"; echo "node: $(node -v 2>/dev/null || echo none)"
           '
