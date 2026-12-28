@@ -12,7 +12,6 @@ import { useAnnouncementBar } from '@/hooks/useAnnouncementBar';
 import { useCategoryTree } from '@/hooks/useCategoryTree';
 import CartPopover from './CartPopover';
 import { cn } from '@/lib/utils';
-import logoFallback from '@/assets/logo.png';
 import { getOptimizedImageUrl } from '@/lib/imageUtils';
 import SearchSuggestions, { useSuggestions } from '@/components/layout/SearchSuggestions';
 import type { Suggestion } from '@/lib/searchSuggest';
@@ -68,7 +67,7 @@ const Header = () => {
   });
 
   const siteName = siteInfo?.name_en || 'EasyShopHaat.com';
-  const logoUrl = siteInfo?.header_logo_url || siteInfo?.logo_url || logoFallback;
+  const logoUrl = siteInfo?.header_logo_url || siteInfo?.logo_url || '';
   const menuItems = menuData?.items || [];
   const hasCustomMenu = menuItems.length > 0;
 
@@ -154,16 +153,20 @@ const Header = () => {
 
             {/* Logo */}
             <Link to="/" className="shrink-0">
-              <img
-                src={getOptimizedImageUrl(logoUrl, 180, 80)}
-                srcSet={`${getOptimizedImageUrl(logoUrl, 180, 80)} 1x, ${getOptimizedImageUrl(logoUrl, 360, 80)} 2x`}
-                alt={siteName}
-                width={180}
-                height={50}
-                decoding="async"
-                style={{ height: `${siteInfo?.header_logo_height || 36}px` }}
-                className={cn("w-auto max-w-[120px] lg:!h-[2.5em] lg:max-w-[12em] object-contain max-h-8 sm:max-h-none lg:max-h-[2.9em]", siteInfoLoading && !siteInfo && "invisible")}
-              />
+              {logoUrl ? (
+                <img
+                  src={getOptimizedImageUrl(logoUrl, 180, 80)}
+                  srcSet={`${getOptimizedImageUrl(logoUrl, 180, 80)} 1x, ${getOptimizedImageUrl(logoUrl, 360, 80)} 2x`}
+                  alt={siteName}
+                  width={180}
+                  height={50}
+                  decoding="async"
+                  style={{ height: `${siteInfo?.header_logo_height || 36}px` }}
+                  className={cn("w-auto max-w-[120px] lg:!h-[2.5em] lg:max-w-[12em] object-contain max-h-8 sm:max-h-none lg:max-h-[2.9em]", siteInfoLoading && !siteInfo && "invisible")}
+                />
+              ) : (
+                <span className={cn("block max-w-[10rem] truncate text-lg font-extrabold tracking-tight text-foreground sm:max-w-[14rem] lg:text-2xl", siteInfoLoading && !siteInfo && "invisible")}>{siteName}</span>
+              )}
             </Link>
 
             <span aria-hidden className="hidden lg:block h-[2.6em] w-px shrink-0 bg-border/80" />
