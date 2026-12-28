@@ -141,6 +141,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { title: 'Risk Advice', url: '/admin/settings?tab=risk', perm: 'settings.view' },
       { title: 'Order Team', url: '/admin/settings?tab=order-team', perm: 'settings.view' },
       { title: 'Order Limits', url: '/admin/settings?tab=order-limits', perm: 'settings.view' },
+      { title: 'Checkout', url: '/admin/settings?tab=checkout', perm: 'settings.view' },
       { title: 'Couriers', url: '/admin/settings?tab=couriers', perm: 'settings.view' },
       { title: 'Aziz Bazar API', url: '/admin/settings?tab=azizbazar', perm: 'settings.view' },
       { title: 'SMS', url: '/admin/settings?tab=sms', perm: 'settings.view' },

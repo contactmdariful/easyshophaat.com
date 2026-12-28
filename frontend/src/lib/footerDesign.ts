@@ -12,7 +12,7 @@ export interface FooterDesign {
 }
 
 export const DEFAULT_FOOTER_DESIGN: FooterDesign = {
-  bg: '#0a1529', bgTo: '#0c1a33', accent: '#f97316', text: '#ffffff', card: '#1a2438',
+  bg: '#1b2040', bgTo: '#171b37', accent: '#f28a3c', text: '#ffffff', card: '#262c52',
   showSocial: true, showContact: true, showPayment: true, showWave: true, animate: true,
   payTitle: 'We Accept', paySub: 'Payment Methods', payBg: '#f8f9fb', payText: '#0f172a', payIcon: true,
   payImgH: 52, payImgHM: 26,

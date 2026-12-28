@@ -94,7 +94,7 @@ const TrackOrder = lazyRoute(() => import("./pages/TrackOrder"));
 
 const ProductDetail = lazyRoute(() => import("./pages/ProductDetail"));
 const Cart = lazyRoute(() => import("./pages/Cart"));
-const Checkout = lazyRetry(() => import("./pages/Checkout"));
+const CheckoutRoute = lazyRoute(() => import("./pages/CheckoutRoute"));
 const CustomerDashboard = lazyRetry(() => import("./pages/CustomerDashboard"));
 const AccountLayout = lazyRetry(() => import("./pages/account/AccountLayout"));
 const AccountOverview = lazyRetry(() => import("./pages/account/Overview"));
@@ -305,7 +305,7 @@ const App = () => (
                    <Route path="/product/:slug" element={<ProductDetail />} />
                    <Route path="/lp/:slug" element={<LandingPage />} />
                     <Route path="/cart" element={<Cart />} />
-                    <Route path="/checkout" element={<Navigate to="/cart" replace />} />
+                    <Route path="/checkout" element={<CheckoutRoute />} />
                     <Route path="/track-order" element={<TrackOrder />} />
                     <Route path="/my-orders" element={<CustomerDashboard />} />
                     <Route path="/account" element={<AccountLayout />}>

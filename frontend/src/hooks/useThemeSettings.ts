@@ -18,8 +18,8 @@ export interface ThemeConfig {
 }
 
 const defaultTheme: ThemeConfig = {
-  primary: '24 85% 50%',
-  secondary: '230 40% 16%',
+  primary: '24 88% 41%',
+  secondary: '232 41% 18%',
   accent: '38 92% 50%',
   background: '210 20% 98%',
   foreground: '230 40% 14%',

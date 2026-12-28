@@ -134,7 +134,7 @@ const clearCheckoutDraft = (): void => {
 import PaymentMethodPicker from '@/components/checkout/PaymentMethodPicker';
 import { startOnlinePayment } from '@/lib/onlinePayment';
 
-const CheckoutModal = ({ inline = false, inlineActive = false, submitLabel }: { inline?: boolean; inlineActive?: boolean; submitLabel?: string } = {}) => {
+const CheckoutModal = ({ inline = false, inlineActive = false, submitLabel, fullPage = false }: { inline?: boolean; inlineActive?: boolean; submitLabel?: string; fullPage?: boolean } = {}) => {
   const { isCheckoutOpen: modalOpen, setCheckoutOpen, items, clearCart, getCartTotal } = useCart();
   const isCheckoutOpen = inline ? inlineActive : modalOpen;
   const { isAdmin, user, isCustomer } = useAuth();
@@ -459,8 +459,8 @@ const CheckoutModal = ({ inline = false, inlineActive = false, submitLabel }: { 
   const submitting = isSubmitting || form.formState.isSubmitting;
 
   const content = (
-    <div className={inline ? "contents" : "min-h-0 flex-1 overflow-y-auto overscroll-contain md:flex md:overflow-hidden"}>
-          <div className={inline ? "" : "md:min-h-0 md:w-[58%] md:flex-none md:overflow-y-auto"}>
+    <div className={fullPage ? "grid items-start gap-4 md:grid-cols-[1.35fr_1fr]" : inline ? "contents" : "min-h-0 flex-1 overflow-y-auto overscroll-contain md:flex md:overflow-hidden"}>
+          <div className={fullPage ? "min-w-0 rounded-2xl border border-border bg-card" : inline ? "" : "md:min-h-0 md:w-[58%] md:flex-none md:overflow-y-auto"}>
             <div className="p-4 space-y-3">
                   {/* Order Block Error */}
                   {orderBlockError && (
@@ -558,7 +558,7 @@ const CheckoutModal = ({ inline = false, inlineActive = false, submitLabel }: { 
             </div>
           </div>
 
-          <div className={inline ? "shrink-0 border-t border-border bg-background p-3 space-y-2" : "contents md:flex md:min-h-0 md:w-[42%] md:flex-col md:overflow-y-auto md:border-l"}>
+          <div className={fullPage ? "min-w-0 space-y-2 rounded-2xl border border-border bg-card p-3 md:sticky md:top-36" : inline ? "shrink-0 border-t border-border bg-background p-3 space-y-2" : "contents md:flex md:min-h-0 md:w-[42%] md:flex-col md:overflow-y-auto md:border-l"}>
             <div className={inline ? "space-y-2" : "space-y-2.5 border-t border-border bg-background p-3 md:flex-1 md:border-t-0 md:p-5 md:pb-3"}>
                         {/* Compact summary (owner, Dec 2026): small rows, only the total stands out. */}
                         <div className="space-y-1 rounded-xl border bg-muted/40 p-3 text-xs leading-snug" data-order-summary>
@@ -669,14 +669,14 @@ const CheckoutModal = ({ inline = false, inlineActive = false, submitLabel }: { 
           setCheckoutOpen(open);
         }}
       >
-        <DialogContent aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()} className="w-[calc(100%-24px)] max-w-3xl max-h-[calc(100dvh-24px)] gap-0 rounded-2xl p-0 flex flex-col overflow-hidden">
+        <DialogContent aria-describedby={undefined} onOpenAutoFocus={(e) => e.preventDefault()} className="w-[calc(100%-24px)] max-w-3xl max-h-[calc(100dvh-24px)] gap-0 rounded-2xl p-0 flex flex-col overflow-hidden [&>button]:text-white [&>button]:opacity-90">
           <DialogTitle className="sr-only">Checkout</DialogTitle>
-          <div className="flex shrink-0 flex-col items-center border-b px-4 pb-2 pt-3 text-center font-bangla md:pb-3 md:pt-4">
+          <div className="flex shrink-0 flex-col items-center bg-secondary px-4 pb-2 pt-3 text-center font-bangla text-secondary-foreground md:pb-3 md:pt-4">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><ShoppingBag className="h-4 w-4" aria-hidden="true" /></span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white"><ShoppingBag className="h-4 w-4" aria-hidden="true" /></span>
               <h2 className="text-lg font-bold leading-tight sm:text-xl">অর্ডার কনফার্ম করুন</h2>
             </div>
-            <p className="mt-0.5 hidden text-xs leading-tight text-muted-foreground sm:block">আপনার তথ্য দিয়ে দ্রুত অর্ডার সম্পন্ন করুন</p>
+            <p className="mt-0.5 hidden text-xs leading-tight text-secondary-foreground/75 sm:block">আপনার তথ্য দিয়ে দ্রুত অর্ডার সম্পন্ন করুন</p>
           </div>
           <div className="flex min-h-0 flex-1 flex-col">
             {content}

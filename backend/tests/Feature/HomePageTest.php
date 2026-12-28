@@ -110,6 +110,6 @@ class HomePageTest extends TestCase
         $this->assertStringStartsWith('html:root{--primary:10 90% 40%;', $css);
         // a hand-edited value can never break out of the stylesheet
         DB::table('site_settings')->where('key', 'theme_config')->update(['value' => json_encode(['primary' => '1;}body{display:none', 'fontFamily' => "x';}"])]);
-        $this->assertStringContainsString('--primary:24 85% 50%;', $this->get('/theme-vars')->getContent());
+        $this->assertStringContainsString('--primary:24 88% 41%;', $this->get('/theme-vars')->getContent());
     }
 }

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 final class ThemeCss
 {
     private const DEFAULTS = [
-        'primary' => '24 85% 50%', 'secondary' => '230 40% 16%', 'accent' => '38 92% 50%', 'background' => '210 20% 98%',
+        'primary' => '24 88% 41%', 'secondary' => '232 41% 18%', 'accent' => '38 92% 50%', 'background' => '210 20% 98%',
         'foreground' => '230 40% 14%', 'muted' => '214 20% 95%', 'card' => '0 0% 100%', 'border' => '214 18% 90%',
         'fontFamily' => 'Inter', 'headingFont' => 'Inter',
     ];

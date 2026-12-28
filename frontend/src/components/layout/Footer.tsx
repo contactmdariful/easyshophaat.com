@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, CreditCard, Facebook, Instagram, Mail, MapPin, MessageCircle, Music2, Phone, Youtube } from 'lucide-react';
+import { Banknote, Headphones, RotateCcw, Truck, ChevronRight, CreditCard, Facebook, Instagram, Mail, MapPin, MessageCircle, Music2, Phone, Youtube } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useSiteInfo } from '@/hooks/useSettings';
 import { useFooterSettings, useFooterLinks } from '@/hooks/useFooterSettings';
@@ -21,6 +21,13 @@ const FALLBACK_LINKS: Record<string, { title: string; url: string }[]> = {
     { title: 'Return Policy', url: '/return-policy' },
   ],
 };
+
+const TRUST = [
+  { icon: Banknote, title: 'Cash on Delivery', text: 'Pay when you receive' },
+  { icon: Truck, title: 'Nationwide Delivery', text: 'Inside and outside Dhaka' },
+  { icon: RotateCcw, title: 'Easy Returns', text: 'As per our return policy' },
+  { icon: Headphones, title: 'Customer Support', text: 'We are here to help' },
+];
 
 const CSS = `
 .zf{position:relative;overflow:hidden}
@@ -122,6 +129,17 @@ const Footer = () => {
           <path d="M0 200 C 300 170 520 218 820 198 C 1120 178 1300 100 1600 92" fill="none" stroke={d.accent} strokeOpacity=".45" strokeWidth="2" />
         </svg>
       )}
+
+      <div className="relative z-10 border-b border-white/10">
+        <ul className="container mx-auto grid grid-cols-2 gap-4 px-4 py-5 sm:px-6 lg:grid-cols-4 lg:px-8">
+          {TRUST.map(({ icon: Icon, title, text }) => (
+            <li key={title} className="flex items-center gap-3">
+              <Icon className="h-7 w-7 shrink-0" style={{ color: d.accent }} aria-hidden="true" />
+              <span className="leading-tight"><span className="block text-sm font-bold">{title}</span><span className="block text-xs opacity-75">{text}</span></span>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <div className="container relative z-10 mx-auto px-4 pt-9 sm:px-6 lg:px-8 lg:pt-11">
         <div className="grid grid-cols-2 gap-x-6 gap-y-7 lg:gap-0 lg:[grid-template-columns:repeat(var(--cols),minmax(0,1fr))]" style={{ '--cols': cols } as React.CSSProperties}>

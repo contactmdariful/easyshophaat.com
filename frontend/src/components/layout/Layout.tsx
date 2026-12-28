@@ -1,4 +1,7 @@
-import { ReactNode, Suspense } from 'react';
+import { ReactNode, Suspense, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useCart } from '@/contexts/CartContext';
+import { useCheckoutStyle } from '@/hooks/useCheckoutStyle';
 import Header from './Header';
 import Footer from './Footer';
 import IdleMount from '@/components/common/IdleMount';
@@ -18,6 +21,17 @@ interface LayoutProps {
 }
 
 const Layout = ({ children, hideMobileNav = false, reserveBottomBar = false }: LayoutProps) => {
+  const { isCheckoutOpen, setCheckoutOpen } = useCart();
+  const { data: checkoutStyle } = useCheckoutStyle();
+  const navigate = useNavigate();
+  const asPage = checkoutStyle === 'page';
+  // "Full page" checkout: every "order" button still just asks for the checkout; here it becomes a visit to /checkout.
+  useEffect(() => {
+    if (!asPage || !isCheckoutOpen) return;
+    setCheckoutOpen(false);
+    navigate('/checkout');
+  }, [asPage, isCheckoutOpen, setCheckoutOpen, navigate]);
+
   return (
     <div className={`flex min-h-screen flex-col bg-background ${reserveBottomBar ? 'pb-24 lg:pb-0' : ''}`}>
       <Header />
@@ -31,7 +45,7 @@ const Layout = ({ children, hideMobileNav = false, reserveBottomBar = false }: L
           {!hideMobileNav && <MobileBottomNav />}
           <WhatsAppFloatingButton />
           <ScrollToTopButton />
-          <CheckoutModal />
+          {!asPage && <CheckoutModal />}
         </Suspense>
       </IdleMount>
     </div>
