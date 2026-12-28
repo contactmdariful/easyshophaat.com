@@ -18,7 +18,7 @@ class PaymentGatewayTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $this->settings([
             'sslcommerz' => ['enabled' => true, 'sandbox' => true, 'store_id' => 'testbox', 'store_password' => 'qwerty'],
             'paystation' => ['enabled' => true, 'sandbox' => true, 'merchant_id' => 'M1', 'password' => 'P1'],

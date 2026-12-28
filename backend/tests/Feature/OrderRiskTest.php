@@ -18,7 +18,7 @@ class OrderRiskTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
     }
 
     private function user(string $role): array

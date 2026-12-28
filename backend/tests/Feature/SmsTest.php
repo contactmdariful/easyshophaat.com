@@ -22,7 +22,7 @@ class SmsTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $this->product = (string) Str::uuid();
         DB::table('products')->insert(['id' => $this->product, 'name_en' => 'Rack', 'slug' => 'rack', 'price' => 500]);
         $this->setting('sms_config', ['api_key' => 'KEY', 'sender_id' => 'SID', 'is_enabled' => true, 'language' => 'bn',

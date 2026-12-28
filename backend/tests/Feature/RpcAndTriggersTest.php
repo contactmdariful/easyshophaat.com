@@ -24,7 +24,7 @@ class RpcAndTriggersTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $this->cust = (string) Str::uuid();
         $this->prod = (string) Str::uuid();
         $this->variant = (string) Str::uuid();

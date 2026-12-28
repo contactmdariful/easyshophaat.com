@@ -31,7 +31,7 @@ class AzizBazarTest extends TestCase
         Cache::flush();
         Storage::fake('public');
         config(['app.url' => 'https://easyshophaat.com']);
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         AzSettings::putSecret('api_key', 'rsk_test_0123456789');
         $this->remote = ['product' => $this->product(), 'order' => null];
         Http::fake(function ($request) {

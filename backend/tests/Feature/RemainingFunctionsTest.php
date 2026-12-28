@@ -20,7 +20,7 @@ class RemainingFunctionsTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $this->setting('sms_config', ['api_key' => 'K', 'sender_id' => 'S', 'is_enabled' => true]);
         Http::fake(function ($request) {
             foreach ($this->replies as $fragment => $reply) {

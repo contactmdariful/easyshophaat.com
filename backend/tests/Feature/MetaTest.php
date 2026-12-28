@@ -27,7 +27,7 @@ class MetaTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         Http::fake(['graph.facebook.com/*' => fn ($r) => $this->graphFn ? ($this->graphFn)($r) : Http::response($this->graph, $this->graphStatus), '*' => Http::response([], 404)]);
     }
 

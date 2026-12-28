@@ -21,7 +21,7 @@ class OrderSourceTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $this->rack = (string) Str::uuid();
         DB::table('products')->insert(['id' => $this->rack, 'name_en' => 'Rack', 'slug' => 'rack', 'price' => 3499, 'cost_price' => 2100]);
         DB::table('product_variants')->insert(['id' => (string) Str::uuid(), 'product_id' => $this->rack, 'stock' => 50]);
