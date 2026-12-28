@@ -108,6 +108,17 @@ final class Courier extends EdgeFunction
             $amount = round(max(0.0, (float) $saved->total - $advance), 2);
             $body['amount_to_collect'] = floor($amount) == $amount ? (int) $amount : $amount;
         }
+        // Aziz Bazar ships its own items: an order it has must not be booked here as well.
+        if (is_string($orderId) && ($az = \App\Support\AzizBazar\AzOrders::active($orderId))) {
+            if (! $az->mixed) {
+                return $this->json(['error' => 'Aziz Bazar is delivering this order. Do not book it with your courier.'], 422);
+            }
+            if ($az->az_order_id === null) {
+                return $this->json(['error' => 'Aziz Bazar has not confirmed this order yet. Refresh its status before booking.'], 422);
+            }
+            $amount = round(max(0.0, (float) ($body['amount_to_collect'] ?? 0) - (float) $az->collect_amount), 2);
+            $body['amount_to_collect'] = floor($amount) == $amount ? (int) $amount : $amount;
+        }
 
         $courier = DB::table('couriers')->where('code', strtolower($code))->where('is_active', 1)->first();
         if (! $courier) {

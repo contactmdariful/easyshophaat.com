@@ -61,6 +61,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { title: 'Purchasing', url: '/admin/purchasing', perm: 'accounting.view' },
       { title: 'Reviews', url: '/admin/reviews' },
       { title: 'Coupons', url: '/admin/coupons' },
+      { title: 'Aziz Bazar Import', url: '/admin/aziz-bazar', perm: 'settings.view' },
     ],
   },
   {
@@ -141,6 +142,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { title: 'Order Team', url: '/admin/settings?tab=order-team', perm: 'settings.view' },
       { title: 'Order Limits', url: '/admin/settings?tab=order-limits', perm: 'settings.view' },
       { title: 'Couriers', url: '/admin/settings?tab=couriers', perm: 'settings.view' },
+      { title: 'Aziz Bazar API', url: '/admin/settings?tab=azizbazar', perm: 'settings.view' },
       { title: 'SMS', url: '/admin/settings?tab=sms', perm: 'settings.view' },
       { title: 'WhatsApp', url: '/admin/settings?tab=whatsapp', perm: 'settings.view' },
       { title: 'E-mail', url: '/admin/settings?tab=email', perm: 'settings.view' },

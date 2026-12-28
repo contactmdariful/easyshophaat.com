@@ -791,6 +791,9 @@ final class Functions
             if (! $o || $o->is_deleted) {
                 $this->fail('Order unavailable');
             }
+            if (\App\Support\AzizBazar\AzOrders::active($o->id)) {
+                $this->fail('This order is at Aziz Bazar. Cancel it there before changing items');
+            }
             if (! in_array($o->status, ['abandoned', 'pending', 'confirmed'], true)) {
                 $this->fail('Quantity can only be changed before shipping');
             }
@@ -876,6 +879,9 @@ final class Functions
         }
         if (! in_array($o->status, ['pending', 'confirmed'], true) || $o->consignment_id) {
             $this->fail('Items can only be changed before the courier is booked');
+        }
+        if (\App\Support\AzizBazar\AzOrders::active($o->id)) {
+            $this->fail('This order is at Aziz Bazar. Cancel it there before changing items');
         }
         $item = Str::isUuid($itemId) ? DB::table('order_items')->where('id', $itemId)->where('order_id', $o->id)->lockForUpdate()->first() : null;
         if (! $item) {
@@ -1381,6 +1387,9 @@ final class Functions
             }
             if (! in_array($o->status, ['pending', 'confirmed'], true) || $o->consignment_id) {
                 $this->fail('Items can only be changed before the courier is booked');
+            }
+            if (\App\Support\AzizBazar\AzOrders::active($o->id)) {
+                $this->fail('This order is at Aziz Bazar. Cancel it there before changing items');
             }
             $qty = (int) ($a['_quantity'] ?? 0);
             if ($qty < 1 || $qty > 1000) {

@@ -50,6 +50,7 @@ import UtmSettings from '@/components/admin/settings/tracking/UtmSettings';
 import { TRACKING_TABS } from '@/components/admin/settings/tracking/sections';
 import PurchaseInfoSettings from '@/components/admin/settings/PurchaseInfoSettings';
 import WhatsAppSettings from '@/components/admin/settings/WhatsAppSettings';
+import AzizBazarSettings from '@/components/admin/settings/AzizBazarSettings';
 import { Json } from '@/integrations/supabase/types';
 import { Navigate, useSearchParams } from 'react-router-dom';
 
@@ -957,6 +958,7 @@ const Settings = () => {
       case 'theme': return 'Theme Settings';
       case 'sms': return 'SMS Notifications';
       case 'whatsapp': return 'WhatsApp';
+      case 'azizbazar': return 'Aziz Bazar API';
       case 'email': return 'E-mail';
       case 'admin-notifications': return 'Admin Notifications';
       case 'inventory-alerts': return 'Inventory Alerts';
@@ -979,6 +981,7 @@ const Settings = () => {
       case 'theme': return 'Customize your store appearance';
       case 'sms': return 'Configure SMS notification settings';
       case 'whatsapp': return 'Order messages, admin alerts and login codes through your own WhatsApp number';
+      case 'azizbazar': return 'Reseller products and order sending';
       case 'email': return 'Your own SMTP mailbox: order mails, staff alerts, password resets, mail log';
       case 'admin-notifications': return 'Configure admin/team new order SMS alerts';
       case 'inventory-alerts': return 'Set up low stock alerts';
@@ -1751,6 +1754,7 @@ const Settings = () => {
         {/* Admin Notifications Tab */}
         {activeTab === 'admin-notifications' && <AdminNotificationSettings />}
         {activeTab === 'whatsapp' && <WhatsAppSettings />}
+        {activeTab === 'azizbazar' && <AzizBazarSettings />}
 
         {/* Webhook Logs Tab */}
         {activeTab === 'webhook-logs' && <WebhookLogsSettings />}

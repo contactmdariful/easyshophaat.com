@@ -80,6 +80,8 @@ class FunctionsController extends Controller
         'purchasing' => PurchasingAdmin::class,
         'product-import' => ProductImport::class,
         'redirects' => RedirectsAdmin::class,
+        'azizbazar' => \App\Functions\AzizBazarAdmin::class,
+        'azizbazar-webhook' => \App\Functions\AzizBazarWebhook::class,
         'site-mail' => SiteMailAdmin::class,
         'uddoktapay' => Uddoktapay::class,
         'payment-gateway' => PaymentGateway::class,
@@ -111,6 +113,7 @@ class FunctionsController extends Controller
         'meta-capi' => 300,
         'payment-gateway' => 60,
         'tiktok-events' => 240,
+        'azizbazar-webhook' => 600,
     ];
 
     public function handle(Request $request, string $name, string $subpath = ''): Response
