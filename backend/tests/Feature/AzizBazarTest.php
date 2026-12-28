@@ -168,7 +168,7 @@ class AzizBazarTest extends TestCase
         $this->assertSame(70.0, (float) DB::table('orders')->value('courier_charge'));
         $this->api(['action' => 'order_send', 'order_id' => $id], $h)->assertStatus(422);
         $this->app['auth']->forgetGuards();
-        $this->postJson('/functions/v1/courier/create-consignment', ['order_id' => $id, 'courier' => 'steadfast'], $h)->assertStatus(422);
+        $this->postJson('/functions/v1/courier/create-consignment', ['order_id' => $id, 'courier_code' => 'steadfast'], $h)->assertStatus(422)->assertJsonPath('error', 'Aziz Bazar is delivering this order. Do not book it with your courier.');
 
         AzOrders::applyRemote($id, $this->remoteOrder('delivered'));
         $this->assertSame('delivered', DB::table('orders')->value('status'));
