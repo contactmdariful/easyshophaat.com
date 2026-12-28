@@ -75,6 +75,7 @@ import CustomerCourierRating from './CustomerCourierRating';
 import CustomerHistoryCard from './orders/CustomerHistoryCard';
 import RiskAdviceCard from './orders/RiskAdviceCard';
 import ReturnInspectionCard from './ReturnInspectionCard';
+import AzizBazarOrderCard from './azizbazar/AzizBazarOrderCard';
 import CustomerReturnRequestCard from './CustomerReturnRequestCard';
 import { canReceiveReturn } from '@/lib/orderTransitions';
 import OrderTimeline from './OrderTimeline';
@@ -856,6 +857,7 @@ const OrderDetails = ({ order, onClose, layout = 'dialog' }: OrderDetailsProps) 
   );
   const s_courier = (
     <>
+      <AzizBazarOrderCard key={order.id} orderId={order.id} />
       {/* Courier Assignment */}
       <Card>
         <CardHeader className="pb-3">

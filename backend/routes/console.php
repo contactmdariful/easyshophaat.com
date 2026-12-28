@@ -20,6 +20,8 @@ Schedule::command('zabely:sync-ad-spend')->hourlyAt(41)->withoutOverlapping(20);
 Schedule::call(fn () => \App\Support\Meta\MetaEventLog::prune(30))->dailyAt('03:17')->name('prune-meta-event-log')->withoutOverlapping(10);
 Schedule::command('zabely:catch-up-orders')->everyFiveMinutes()->withoutOverlapping(10)
     ->when(fn () => ($s = config('services.catchup_since')) && now()->lt(\Illuminate\Support\Carbon::parse($s)->addDays(3)));
+// Aziz Bazar reseller: order status and shop-side cancellations; stock and prices every third run (webhooks are faster).
+Schedule::command('zabely:sync-azizbazar')->everyFiveMinutes()->withoutOverlapping(15);
 // Courier ratings for recent orders that never got one (incomplete orders, provider was down): a few phones per run.
 Schedule::call(fn () => \App\Support\Courier\RatingWarmup::sweep(10))->everyFiveMinutes()->name('courier-rating-sweep')->withoutOverlapping(10);
 // WhatsApp: keep the connector process alive (start / restart after a deploy / stop when off), then send a few queued messages.

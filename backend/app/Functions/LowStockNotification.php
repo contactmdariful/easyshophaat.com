@@ -66,6 +66,7 @@ final class LowStockNotification extends EdgeFunction
         $items = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
             ->leftJoin('sizes as s', 's.id', '=', 'v.size_id')->leftJoin('colors as c', 'c.id', '=', 'v.color_id')
             ->where('p.is_active', 1)->where('v.stock', '<=', $cfg['low_stock_threshold'] ?? 0)
+            ->whereNotIn('p.id', DB::table('az_products')->whereNotNull('product_id')->select('product_id')) // Aziz Bazar's stock, not ours to reorder
             ->orderBy('v.stock')->get(['v.stock', 'p.name_en', 's.name as size', 'c.name as color']);
         if ($items->isEmpty()) {
             return [200, ['message' => 'No low stock items found']];
