@@ -11,11 +11,11 @@ export default function DistrictPicker({ value, onChange, disabled, error }: { v
   const [open, setOpen] = useState(false);
   return (
     <div className="space-y-1">
-      <p className="text-xs font-semibold">জেলা <span className="text-destructive">*</span></p>
+      <p className="text-[15px] font-semibold 2xl:text-base">জেলা <span className="text-destructive">*</span></p>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button type="button" variant="outline" role="combobox" aria-expanded={open} disabled={disabled} id="district-picker" data-testid="district-picker" aria-required="true" aria-invalid={!!error}
-            className={cn('h-10 w-full justify-between rounded-xl bg-muted/40 px-3 text-sm font-normal', error && 'border-2 border-destructive')}>
+            className={cn('h-12 w-full justify-between rounded-xl bg-background px-3 text-base font-normal 2xl:h-14 2xl:text-lg', error && 'border-2 border-destructive')}>
             <span className={cn(!value && 'text-muted-foreground')}>{value || 'জেলা খুঁজুন বা বেছে নিন'}</span>
             <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
           </Button>

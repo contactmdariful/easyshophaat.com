@@ -11,13 +11,13 @@ export default function PaymentMethodPicker({ value, onChange, disabled }: { val
   const { data: providers = [] } = usePaymentProviders();
   return (
     <div className="space-y-1.5" data-testid="payment-method-picker" role="radiogroup" aria-label="পেমেন্ট পদ্ধতি">
-      <p className="text-xs font-bold">পেমেন্ট পদ্ধতি <span className="text-destructive">*</span></p>
+      <p className="text-[15px] font-bold">পেমেন্ট পদ্ধতি <span className="text-destructive">*</span></p>
       <button type="button" role="radio" aria-checked={value === 'cod'} disabled={disabled} onClick={() => onChange('cod')}
-        className={cn('flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left transition-colors focus:outline-none touch-manipulation',
+        className={cn('flex w-full items-center gap-2.5 rounded-xl px-3 py-3 text-left transition-colors focus:outline-none touch-manipulation',
           value === 'cod' ? 'border-2 border-emerald-500 bg-emerald-50/60' : 'border border-border bg-background hover:border-muted-foreground/40', disabled && 'opacity-60')}>
         <span className={cn('h-3.5 w-3.5 shrink-0 rounded-full bg-white', value === 'cod' ? 'border-[4px] border-emerald-500' : 'border border-muted-foreground/40')} />
         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-100 text-emerald-600"><Banknote className="h-3.5 w-3.5" aria-hidden /></span>
-        <span className="text-sm font-bold">ক্যাশ অন ডেলিভারি</span>
+        <span className="text-base font-bold">ক্যাশ অন ডেলিভারি</span>
       </button>
       {providers.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
