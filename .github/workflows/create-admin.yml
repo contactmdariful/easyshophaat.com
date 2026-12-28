@@ -1,0 +1,30 @@
+name: Create first admin
+
+# Runs `php artisan site:create-admin` on the server with the ADMIN_EMAIL / ADMIN_PASSWORD secrets.
+# Safe to repeat: does nothing once a super admin exists. Prints only the command's own message.
+on:
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the admin
+        env:
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          PASS: ${{ secrets.SSH_KEY_PASSPHRASE }}
+          HOST: ${{ secrets.SSH_HOST }}
+          USER_: ${{ secrets.SSH_USER }}
+          PORT: ${{ secrets.SSH_PORT }}
+          AE: ${{ secrets.ADMIN_EMAIL }}
+          AP: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          echo "email looks valid: $(printf '%s' "$AE" | grep -Eqi '^[^@ ]+@[^@ ]+\.[a-z]{2,}$' && echo yes || echo no); password length >= 10: $([ ${#AP} -ge 10 ] && echo yes || echo no)"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          K=$(printf '%s\n' "$KEY" | tr -d '\r' | sed '/^[[:space:]]*$/d')
+          printf '%s\n' "$K" | grep -q -- '-----BEGIN' || K=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$K")
+          printf '%s\n' "$K" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keygen -y -P "" -f ~/.ssh/deploy >/dev/null 2>&1 || ssh-keygen -p -q -P "$PASS" -N "" -f ~/.ssh/deploy
+          q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+          ssh -i ~/.ssh/deploy -p ${PORT:-22} -o StrictHostKeyChecking=accept-new -o BatchMode=yes $USER_@$HOST \
+            "cd ~/easyshop-app/current && PHP=\$(ls /opt/cpanel/ea-php8*/root/usr/bin/php | tail -1) && BOOTSTRAP_ADMIN_EMAIL=$(q "$AE") BOOTSTRAP_ADMIN_PASSWORD=$(q "$AP") \$PHP artisan site:create-admin --no-interaction" 2>&1 | grep -v -i "post-quantum\|store now\|server may need\|Permanently added"
