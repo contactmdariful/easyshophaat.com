@@ -64,7 +64,11 @@ final class WriteHooks
     public static function afterWrite(string $table): void
     {
         if (! empty(self::$touched[$table]) && in_array($table, self::STOREFRONT_TABLES, true)) {
-            DB::table('storefront_revision')->where('id', 1)->update(['rev' => DB::raw('rev + 1'), 'updated_at' => now('UTC')->format('Y-m-d H:i:s.u')]);
+            $bumped = DB::table('storefront_revision')->where('id', 1)->update(['rev' => DB::raw('rev + 1'), 'updated_at' => now('UTC')->format('Y-m-d H:i:s.u')]);
+            if ($bumped === 0) {
+                // A missing row must never silently freeze the storefront on cached data again.
+                DB::table('storefront_revision')->insertOrIgnore(['id' => 1, 'rev' => 1]);
+            }
         }
         unset(self::$touched[$table]);
     }

@@ -25,7 +25,7 @@ class RestApiTest extends TestCase
         $this->ids = ['p1' => $id(), 'p2' => $id(), 'cat' => $id(), 'cat2' => $id(), 'size' => $id(), 'color' => $id(),
             'v1' => $id(), 'cust' => $id(), 'o1' => $id(), 'o2' => $id(), 'courier' => $id()];
         $i = $this->ids;
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         DB::table('categories')->insert([['id' => $i['cat'], 'name_en' => 'Racks', 'slug' => 'racks'], ['id' => $i['cat2'], 'name_en' => 'Other', 'slug' => 'other']]);
         DB::table('sizes')->insert(['id' => $i['size'], 'name' => '4 Layer']);
         DB::table('colors')->insert(['id' => $i['color'], 'name' => 'Silver']);

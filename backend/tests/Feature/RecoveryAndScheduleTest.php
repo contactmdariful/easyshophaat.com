@@ -76,7 +76,7 @@ class RecoveryAndScheduleTest extends TestCase
 
     public function test_daily_low_stock_alert_runs_once_after_its_time(): void
     {
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         Http::fake(['bulksmsbd.net/*' => Http::response(['response_code' => 202])]);
         foreach ([['sms_config', ['api_key' => 'K', 'sender_id' => 'S', 'is_enabled' => true]],
             ['inventory_alerts', ['is_enabled' => true, 'scheduled_enabled' => true, 'scheduled_time' => '09:30', 'admin_phone' => '01711111111',

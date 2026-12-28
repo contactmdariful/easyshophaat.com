@@ -21,7 +21,7 @@ class CheckoutFunctionsTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $this->rack = (string) Str::uuid();
         $this->mug = (string) Str::uuid();
         DB::table('products')->insert(['id' => $this->rack, 'name_en' => 'Rack', 'slug' => 'rack', 'price' => 500]);

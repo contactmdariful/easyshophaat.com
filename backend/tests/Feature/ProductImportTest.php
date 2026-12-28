@@ -19,7 +19,7 @@ class ProductImportTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $this->cat = (string) Str::uuid();
         DB::table('categories')->insert(['id' => $this->cat, 'name_en' => 'Stools', 'slug' => 'stools']);
     }

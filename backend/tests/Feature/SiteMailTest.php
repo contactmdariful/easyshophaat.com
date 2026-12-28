@@ -18,7 +18,7 @@ class SiteMailTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         \Illuminate\Support\Facades\Http::fake(); // the staff alert looks up the courier rating: no network in tests
     }
 

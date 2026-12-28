@@ -34,7 +34,7 @@ class ProductPageTest extends TestCase
             '_offers-d.js' => ['file' => 'assets/offers-d.js'],
         ]));
         $this->app->usePublicPath($this->dir);
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $id = (string) Str::uuid();
         DB::table('products')->insert(['id' => $id, 'name_en' => 'শু র‍্যাক | Shoe Rack', 'slug' => 'shoe-rack', 'price' => 2999, 'compare_price' => 4500,
             'cost_price' => 1234.56, 'short_description' => 'স্টিলের <b>৪ লেয়ার</b> র‍্যাক', 'is_active' => 1, 'highlights' => json_encode(['মরিচা ধরে না'], JSON_UNESCAPED_UNICODE)]);

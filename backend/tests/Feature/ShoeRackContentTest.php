@@ -16,7 +16,7 @@ class ShoeRackContentTest extends TestCase
     public function test_moves_offer_and_faq_out_of_the_description_once(): void
     {
         Storage::fake('local');
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $id = (string) Str::uuid();
         $desc = '<h2>কেন?</h2><p>স্টিল</p><hr><h3>🎁 এখনকার অফার</h3><p>সাশ্রয় ৳১,৫০০</p><hr><h3>সাধারণ প্রশ্ন (FAQ)</h3><p>ফ্রি</p>';
         DB::table('products')->insert(['id' => $id, 'name_en' => 'Rack', 'slug' => 'zabely-luxesteel-shoe-organizer-rack', 'price' => 2999, 'description_html' => $desc]);

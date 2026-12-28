@@ -21,7 +21,7 @@ class PurchasingTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $this->product = (string) Str::uuid();
         $this->variant = (string) Str::uuid();
         DB::table('products')->insert(['id' => $this->product, 'name_en' => 'Stool', 'slug' => 'stool', 'price' => 1500, 'cost_price' => 800]);

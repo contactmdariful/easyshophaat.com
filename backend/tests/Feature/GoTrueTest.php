@@ -155,7 +155,7 @@ class GoTrueTest extends TestCase
     public function test_roles_permissions_and_staff_gate(): void
     {
         foreach (['orders.view', 'orders.edit', 'reports.view'] as $p) {
-            DB::table('permissions')->insert(['id' => (string) Str::uuid(), 'key' => $p]);
+            DB::table('permissions')->insertOrIgnore(['id' => (string) Str::uuid(), 'key' => $p]);
         }
         $u = $this->supabaseUser();
         DB::table('role_permissions')->insert(['id' => (string) Str::uuid(), 'role' => 'staff', 'permission_key' => 'orders.view']);

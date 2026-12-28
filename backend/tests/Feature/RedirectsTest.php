@@ -28,7 +28,7 @@ class RedirectsTest extends TestCase
         mkdir($this->dir, 0777, true);
         file_put_contents($this->dir.'/index.html', '<!doctype html><html><head><meta charset="UTF-8" /><title>Zabely</title></head><body><div id="root"></div></body></html>');
         $this->app->usePublicPath($this->dir);
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $this->pid = (string) Str::uuid();
         DB::table('products')->insert(['id' => $this->pid, 'name_en' => 'Stool', 'slug' => 'stool', 'price' => 1500, 'is_active' => 1]);
     }

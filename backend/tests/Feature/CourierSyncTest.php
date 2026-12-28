@@ -32,7 +32,7 @@ class CourierSyncTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         $this->steadfast = (string) Str::uuid();
         $this->pathao = (string) Str::uuid();
         DB::table('couriers')->insert(['id' => $this->steadfast, 'name' => 'Steadfast', 'code' => 'steadfast', 'api_key' => 'SF-KEY', 'api_secret' => 'SF-SECRET', 'is_active' => 1]);

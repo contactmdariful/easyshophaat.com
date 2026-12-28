@@ -19,7 +19,7 @@ class RecoveryTest extends TestCase
     {
         parent::setUp();
         TableMeta::flush();
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         // Noon in Dhaka: outside the quiet hours.
         Carbon::setTestNow(Carbon::parse('2026-12-28 06:00:00', 'UTC'));
     }

@@ -33,7 +33,7 @@ class HomePageTest extends TestCase
             '_Index-c.js' => ['file' => 'assets/Index-c.js', 'name' => 'Index', 'isDynamicEntry' => true, 'imports' => ['index.html']],
         ]));
         $this->app->usePublicPath($this->dir);
-        DB::table('storefront_revision')->insert(['id' => 1, 'rev' => 1]);
+        DB::table('storefront_revision')->updateOrInsert(['id' => 1], ['rev' => 1]);
         DB::table('banners')->insert(['id' => (string) Str::uuid(), 'title_en' => 'Big offer', 'sort_order' => 0, 'is_active' => 1,
             'image_url' => 'https://easyshophaat.com/storage/v1/object/public/branding/banners/big.webp', 'link_url' => '/product/shoe-rack']);
         DB::table('banners')->insert(['id' => (string) Str::uuid(), 'title_en' => 'Off', 'sort_order' => 1, 'is_active' => 0,
