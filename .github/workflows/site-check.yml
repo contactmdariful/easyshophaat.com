@@ -1,0 +1,85 @@
+name: Site check
+
+# Read-only health check of the live site: public pages, admin sign-in (secrets ADMIN_EMAIL/ADMIN_PASSWORD),
+# admin data endpoints, anonymous access to staff data, server scheduler and logs. Prints status codes only.
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        default: 'easyshophaat.com'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash ${{ github.workspace }}/.github/redact-run.sh {0}
+    env:
+      DOMAIN: ${{ inputs.domain }}
+      HOST: ${{ secrets.SSH_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Public pages and API
+        run: |
+          S=https://$DOMAIN
+          c() { command curl -sk --connect-to "$DOMAIN:443:$HOST:443" --max-time 25 "$@"; }
+          for p in / /shop /cart /checkout /track-order /login /admin /admin/login /robots.txt /sitemap.xml /up; do
+            echo "$p -> $(c -o /dev/null -w '%{http_code} %{content_type}' $S$p)"
+          done
+          echo "http->https -> $(command curl -sk --connect-to "$DOMAIN:80:$HOST:80" -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 http://$DOMAIN/)"
+          echo "bootstrap -> $(c -o /dev/null -w '%{http_code}' -X POST $S/rest/v1/rpc/storefront_bootstrap -H 'apikey: x' -H 'content-type: application/json' -d '{}')"
+          for t in orders customers couriers user_roles team_profiles site_settings coupons; do
+            echo "anon $t -> $(c -w ' [%{http_code}]' $S/rest/v1/$t?select=id\&limit=1 -H 'apikey: x' | head -c 120)"
+          done
+          echo "anon admin fn -> $(c -o /dev/null -w '%{http_code}' -X POST $S/functions/v1/purchasing -H 'apikey: x' -H 'content-type: application/json' -d '{}')"
+          echo "storage dir -> $(c -o /dev/null -w '%{http_code}' $S/storage/v1/object/public/branding/x.png)"
+      - name: Admin sign-in and admin endpoints
+        env:
+          E: ${{ secrets.ADMIN_EMAIL }}
+          P: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          S=https://$DOMAIN
+          c() { command curl -sk --connect-to "$DOMAIN:443:$HOST:443" --max-time 25 "$@"; }
+          body=$(jq -n --arg e "$E" --arg p "$P" '{email:$e,password:$p}')
+          r=$(c -X POST "$S/auth/v1/token?grant_type=password" -H 'apikey: x' -H 'content-type: application/json' -d "$body")
+          T=$(echo "$r" | jq -r '.access_token // empty')
+          echo "::add-mask::$T"
+          [ -n "$T" ] && echo "sign-in: OK" || { echo "sign-in FAILED: $(echo "$r" | jq -r '.error_description // .msg // .message // "no token"' | head -c 150)"; exit 1; }
+          H=(-H 'apikey: x' -H "Authorization: Bearer $T")
+          echo "user -> $(c "$S/auth/v1/user" "${H[@]}" | jq -r '[.email!=null] | tostring')"
+          for t in site_settings products categories orders customers couriers coupons landing_pages user_roles team_profiles sms_logs redirects; do
+            echo "admin $t -> $(c -o /tmp/o.json -w '%{http_code}' "$S/rest/v1/$t?select=*&limit=1" "${H[@]}") $(head -c 60 /tmp/o.json | tr -d '\n')"
+          done
+          for f in purchasing product-import redirects; do
+            echo "fn $f -> $(c -o /tmp/o.json -w '%{http_code}' -X POST $S/functions/v1/$f "${H[@]}" -H 'content-type: application/json' -d '{"action":"list"}') $(head -c 80 /tmp/o.json | tr -d '\n')"
+          done
+          for rpc in admin_dashboard_stats admin_coupons; do
+            echo "rpc $rpc -> $(c -o /tmp/o.json -w '%{http_code}' -X POST $S/rest/v1/rpc/$rpc "${H[@]}" -H 'content-type: application/json' -d '{}') $(head -c 80 /tmp/o.json | tr -d '\n')"
+          done
+      - name: Server (scheduler, logs, disk, PHP)
+        env:
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          PASS: ${{ secrets.SSH_KEY_PASSPHRASE }}
+          USER_: ${{ secrets.SSH_USER }}
+          PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          K=$(printf '%s\n' "$KEY" | tr -d '\r' | sed '/^[[:space:]]*$/d')
+          printf '%s\n' "$K" | grep -q -- '-----BEGIN' || K=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$K")
+          printf '%s\n' "$K" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keygen -y -P "" -f ~/.ssh/deploy >/dev/null 2>&1 || ssh-keygen -p -q -P "$PASS" -N "" -f ~/.ssh/deploy
+          ssh -i ~/.ssh/deploy -p ${PORT:-22} -o StrictHostKeyChecking=accept-new -o BatchMode=yes $USER_@$HOST '
+            A=$HOME/easyshop-app
+            echo "cron: $(crontab -l 2>/dev/null | grep -c easyshop-scheduler) line(s)"
+            echo "release: $(readlink $A/current | xargs basename)"
+            cd $A/current && PHP=$(ls /opt/cpanel/ea-php8*/root/usr/bin/php 2>/dev/null | tail -1); PHP=${PHP:-php}
+            $PHP -v | head -1
+            echo "env: $(grep -E "^(APP_ENV|APP_DEBUG|APP_URL|SESSION_SECURE_COOKIE)=" $A/shared/.env | tr "\n" " ")"
+            echo "bootstrap vars left in .env: $(grep -c BOOTSTRAP_ADMIN $A/shared/.env)"
+            echo "pending migrations: $($PHP artisan migrate:status --no-interaction 2>/dev/null | grep -c Pending)"
+            echo "schedule list:"; $PHP artisan schedule:list --no-interaction 2>/dev/null | head -14 | cut -c1-110
+            echo "errors in log today: $(grep -hcE "\.(ERROR|CRITICAL):" $A/shared/storage/logs/laravel-$(date -u +%F).log 2>/dev/null || echo 0)"
+            grep -hE "\.(ERROR|CRITICAL):" $A/shared/storage/logs/laravel-*.log 2>/dev/null | tail -5 | cut -c1-200
+            echo "storage writable: $(test -w $A/shared/storage && echo yes || echo no); disk: $(df -h $HOME | tail -1 | awk "{print \$5}")"
+            echo "whatsapp dist: $(ls $A/current/whatsapp/dist 2>/dev/null | head -2 | tr "\n" " ")"; echo "node: $(node -v 2>/dev/null || echo none)"
+          '
