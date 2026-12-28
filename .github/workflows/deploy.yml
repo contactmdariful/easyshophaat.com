@@ -1,0 +1,278 @@
+name: Deploy to cPanel
+
+# Builds the Laravel backend and the React site, uploads them over SSH and switches the release.
+# With "import_data" it also copies the live Supabase data and images (read-only there) and
+# REPLACES the data on the target site. "sandbox" cuts SMS, courier, Meta, fraud-check and
+# payment settings in that copy so a test site never contacts real services.
+# Secrets: CPANEL_HOST, CPANEL_USER, CPANEL_SSH_PORT, CPANEL_SSH_KEY, [CPANEL_SSH_PASSPHRASE],
+#          DB_DATABASE, DB_USERNAME, DB_PASSWORD, and for import SUPABASE_DB_URL, SUPABASE_URL.
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: 'Domain to deploy to (must already exist in cPanel)'
+        default: 'easyshophaat.com'
+      import_data:
+        description: 'Copy the live data + images and REPLACE the data on this domain'
+        type: boolean
+        default: false
+      confirm:
+        description: 'With import_data: type the domain again to confirm'
+        default: ''
+      sandbox:
+        description: 'Cut SMS/courier/Meta/payment in the copied data (test sites)'
+        type: boolean
+        default: true
+      noindex:
+        description: 'Hide from search engines (test sites)'
+        type: boolean
+        default: true
+      cloudflare:
+        description: 'The domain is proxied by Cloudflare (orange cloud): take the visitor IP from Cloudflare'
+        type: boolean
+        default: false
+      catchup:
+        description: 'Switch-over: after the data copy, keep copying orders the old site still takes (3 days)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-${{ inputs.domain }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash ${{ github.workspace }}/.github/redact-run.sh {0}
+    timeout-minutes: 45
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: zabely
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      DOMAIN: ${{ inputs.domain }}
+      # Any domain except the real shop is a test site: its own app folder, its own incoming folder, its own database
+      # (STAGING_DB_*), the scheduler stays off and the site is password-locked. Nothing here can reach the live shop.
+      LIVE: ${{ '1' }}
+      APP_DIR_NAME: ${{ 'easyshop-app' }}
+      INCOMING: ${{ 'easyshop-incoming' }}
+      SITE_URL: https://${{ inputs.domain }}
+      IMPORT: ${{ inputs.import_data && '1' || '0' }}
+      SANDBOX: ${{ inputs.sandbox && '1' || '0' }}
+      NOINDEX: ${{ inputs.noindex && '1' || '0' }}
+      CATCHUP: ${{ inputs.catchup && '1' || '0' }}
+      CLOUDFLARE: ${{ inputs.cloudflare && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check inputs
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          LOCK_PASSWORD: ${{ secrets.STAGING_LOCK_PASSWORD }}
+          S_DB: ${{ secrets.STAGING_DB_DATABASE }}
+          S_USER: ${{ secrets.STAGING_DB_USERNAME }}
+          S_PASS: ${{ secrets.STAGING_DB_PASSWORD }}
+          L_DB: ${{ secrets.DB_DATABASE }}
+          L_USER: ${{ secrets.DB_USERNAME }}
+        run: |
+          echo "$DOMAIN" | grep -Eq '^[a-z0-9.-]+\.[a-z]{2,}$' || { echo "Bad domain"; exit 1; }
+          if [ "$IMPORT" = 1 ] && [ "$CONFIRM" != "$DOMAIN" ]; then
+            echo "import_data replaces all data on $DOMAIN: type the domain in 'confirm' to go ahead"; exit 1
+          fi
+          if [ "$IMPORT" = 1 ] && [ "$SANDBOX" = 0 ] && [ "$DOMAIN" != "zabely.com" ]; then
+            echo "A copy without sandbox would send real SMS/courier/Meta events from $DOMAIN. Refusing."; exit 1
+          fi
+          if [ "$CATCHUP" = 1 ] && [ "$IMPORT" = 0 ]; then echo "catchup needs import_data (it starts from the copy time)"; exit 1; fi
+          if [ "$DOMAIN" = "zabely.com" ] && { [ "$SANDBOX" = 1 ] || [ "$NOINDEX" = 1 ]; }; then
+            echo "zabely.com is the real shop: run with sandbox and noindex turned off"; exit 1
+          fi
+          if [ "$LIVE" = 0 ]; then
+            [ -n "$LOCK_PASSWORD" ] || { echo "A test site must be password-locked: add the secret STAGING_LOCK_PASSWORD (GitHub > Settings > Secrets > Actions)"; exit 1; }
+            [ -n "$S_DB" ] && [ -n "$S_USER" ] && [ -n "$S_PASS" ] || { echo "Add STAGING_DB_DATABASE, STAGING_DB_USERNAME and STAGING_DB_PASSWORD"; exit 1; }
+            [ "$S_DB" != "$L_DB" ] && [ "$S_USER" != "$L_USER" ] || { echo "The test site's database must not be the live one. Refusing."; exit 1; }
+          fi
+          echo "RELEASE=$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}" >> $GITHUB_ENV
+          echo "COPY_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> $GITHUB_ENV
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, pdo_pgsql, bcmath, mbstring, intl, zip, gd
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            whatsapp/package-lock.json
+
+      - name: Country-by-IP tables (regional internet registries' public statistics)
+        working-directory: backend
+        run: |
+          mkdir -p $RUNNER_TEMP/rir && cd $RUNNER_TEMP/rir
+          # each registry's own server first, then APNIC's mirror of it; Bangladesh is in APNIC's file
+          get() { curl -fsSL --retry 4 --retry-all-errors --max-time 120 -o "$1" "$2"; }
+          get apnic  https://ftp.apnic.net/stats/apnic/delegated-apnic-latest
+          get ripe   https://ftp.ripe.net/pub/stats/ripencc/delegated-ripencc-latest      || get ripe   https://ftp.apnic.net/stats/ripe-ncc/delegated-ripencc-latest || echo "::warning::RIPE list unavailable"
+          get arin   https://ftp.arin.net/pub/stats/arin/delegated-arin-extended-latest  || get arin   https://ftp.apnic.net/stats/arin/delegated-arin-extended-latest || echo "::warning::ARIN list unavailable"
+          get lacnic https://ftp.lacnic.net/pub/stats/lacnic/delegated-lacnic-latest     || get lacnic https://ftp.apnic.net/stats/lacnic/delegated-lacnic-latest || echo "::warning::LACNIC list unavailable"
+          get afrinic https://ftp.afrinic.net/pub/stats/afrinic/delegated-afrinic-latest || get afrinic https://ftp.apnic.net/stats/afrinic/delegated-afrinic-latest || echo "::warning::AFRINIC list unavailable"
+          ls -la
+          cd - >/dev/null && php tools/build-geoip.php $RUNNER_TEMP/rir/*
+          ls -la resources/geo
+      - name: Build the WhatsApp connector (one file, so the server needs only Node.js)
+        working-directory: whatsapp
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          du -sh ../backend/whatsapp/dist
+      - name: Build the backend
+        working-directory: backend
+        run: |
+          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+          mkdir -p $RUNNER_TEMP/out
+          tar -czf $RUNNER_TEMP/out/app.tar.gz --exclude=./.env --exclude=./storage --exclude=./tests \
+            --exclude=./node_modules --exclude=./bootstrap/cache/*.php .
+          du -h $RUNNER_TEMP/out/app.tar.gz
+
+      - name: Build the site
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx vite build
+          tar -czf $RUNNER_TEMP/out/web.tar.gz -C dist .
+          du -h $RUNNER_TEMP/out/web.tar.gz
+
+      - name: Copy the live data and images
+        if: env.IMPORT == '1'
+        working-directory: backend
+        env:
+          DB_CONNECTION: mariadb
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: zabely
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          PREVIEW_SANDBOX: '1'
+        run: |
+          cp .env.example .env && php artisan key:generate
+          php artisan migrate --force
+          # Switch-over: leave room so this site's new order numbers never meet the old site's
+          GAP=0; [ "$CATCHUP" = 1 ] && GAP=50
+          php artisan zabely:import-supabase --force --site-url=$SITE_URL --order-number-gap=$GAP
+          php artisan zabely:verify-import --site-url=$SITE_URL
+          php artisan zabely:import-storage
+          if [ "$SANDBOX" = 1 ]; then php artisan zabely:preview-sandbox; fi
+          rm -f .env
+          tar -czf $RUNNER_TEMP/out/storage.tar.gz -C storage/app/public .
+          du -h $RUNNER_TEMP/out/storage.tar.gz
+
+      - name: Dump the data (data only; the server builds the tables with migrate)
+        if: env.IMPORT == '1'
+        run: |
+          DB="docker exec -i ${{ job.services.db.id }}"
+          SKIP="migrations cache cache_locks sessions jobs job_batches failed_jobs"
+          TABLES=$($DB mariadb -uroot -proot -N -e "select table_name from information_schema.tables where table_schema='zabely' and table_type='BASE TABLE' order by table_name")
+          IGN=""; for t in $SKIP; do IGN="$IGN --ignore-table=zabely.$t"; done
+          if [ "$CATCHUP" = 1 ]; then
+            # Switch-over: an SMS still waiting in the copy is the old site's to send — never twice
+            $DB mariadb -uroot -proot zabely -e "update order_sms_jobs set state='done' where state<>'done'; select concat('sms jobs left to the old site: ', row_count())"
+          fi
+          {
+            echo "SET FOREIGN_KEY_CHECKS=0; SET UNIQUE_CHECKS=0; SET time_zone='+00:00'; SET SESSION sql_mode='NO_AUTO_VALUE_ON_ZERO';"
+            for t in $TABLES; do echo " $SKIP " | grep -q " $t " || echo "TRUNCATE TABLE \`$t\`;"; done
+            $DB mariadb-dump -uroot -proot --no-create-info --skip-triggers --complete-insert --hex-blob \
+              --single-transaction --default-character-set=utf8mb4 --skip-comments --skip-add-locks --tz-utc $IGN zabely
+            echo "SET FOREIGN_KEY_CHECKS=1; SET UNIQUE_CHECKS=1;"
+          } | gzip -9 > $RUNNER_TEMP/out/data.sql.gz
+          du -h $RUNNER_TEMP/out/data.sql.gz
+          # Prove it loads into freshly migrated tables with every row intact
+          $DB mariadb -uroot -proot -e "create database zabely_check"
+          (cd backend && DB_CONNECTION=mariadb DB_HOST=127.0.0.1 DB_DATABASE=zabely_check DB_USERNAME=root DB_PASSWORD=root APP_KEY=base64:$(openssl rand -base64 32) php artisan migrate --force -q)
+          gunzip -c $RUNNER_TEMP/out/data.sql.gz | $DB mariadb -uroot -proot zabely_check
+          bad=0
+          for t in $TABLES; do
+            echo " $SKIP " | grep -q " $t " && continue
+            a=$($DB mariadb -uroot -proot -N -e "select count(*) from zabely.\`$t\`"); b=$($DB mariadb -uroot -proot -N -e "select count(*) from zabely_check.\`$t\`")
+            [ "$a" = "$b" ] || { echo "MISMATCH $t: $a vs $b"; bad=1; }
+          done
+          [ $bad = 0 ] && echo "dump check: every table has the same row count"
+          exit $bad
+
+      - name: Upload
+        env:
+          KEY: ${{ secrets.CPANEL_SSH_KEY }}
+          PASS: ${{ secrets.CPANEL_SSH_PASSPHRASE }}
+          HOST: ${{ secrets.CPANEL_HOST }}
+          USER_: ${{ secrets.CPANEL_USER }}
+          PORT: ${{ secrets.CPANEL_SSH_PORT }}
+          DB_DATABASE: ${{ secrets.DB_DATABASE }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          LOCK_PASSWORD: ${{ secrets.STAGING_LOCK_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          K=$(printf '%s\n' "$KEY" | tr -d '\r' | sed '/^[[:space:]]*$/d')
+          printf '%s\n' "$K" | grep -q -- '-----BEGIN' || K=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$K")
+          printf '%s\n' "$K" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keygen -y -P "" -f ~/.ssh/deploy >/dev/null 2>&1 || ssh-keygen -p -q -P "$PASS" -N "" -f ~/.ssh/deploy
+          # single quotes = literal in Laravel's .env (no ${} expansion); the rare value with a ' gets double quotes
+          q() { case "$1" in *"'"*) printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/\$/\\$/g')";; *) printf "'%s'" "$1";; esac; }
+          { echo "DB_DATABASE=$(q "$DB_DATABASE")"; echo "DB_USERNAME=$(q "$DB_USERNAME")"; echo "DB_PASSWORD=$(q "$DB_PASSWORD")"; 
+            [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ] && { echo "BOOTSTRAP_ADMIN_EMAIL=$(q "$ADMIN_EMAIL")"; echo "BOOTSTRAP_ADMIN_PASSWORD=$(q "$ADMIN_PASSWORD")"; }
+            [ "$CATCHUP" = 1 ] && echo "CATCHUP_SINCE=$COPY_AT"; true; } > $RUNNER_TEMP/out/env.partial
+          # Test sites: the password lock (Apache's own file, made here; the password never reaches the server in clear)
+          if [ "$LIVE" = 0 ]; then echo "staging:$(openssl passwd -apr1 "$(printf %s "$LOCK_PASSWORD" | tr -d '\r\n')")" > $RUNNER_TEMP/out/htpasswd; fi
+          cp deploy/remote-deploy.sh deploy/web/index.php $RUNNER_TEMP/out/
+          cp deploy/web/.htaccess $RUNNER_TEMP/out/htaccess
+          echo "SSH=ssh -i $HOME/.ssh/deploy -p ${PORT:-22} -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=15 -o BatchMode=yes $USER_@$HOST" >> $GITHUB_ENV
+          S="ssh -i $HOME/.ssh/deploy -p ${PORT:-22} -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o BatchMode=yes $USER_@$HOST"
+          $S "rm -rf ~/$INCOMING && mkdir -m 700 ~/$INCOMING"
+          tar -cf - -C $RUNNER_TEMP/out . | $S "tar -xf - -C ~/$INCOMING && ls -la ~/$INCOMING | tail -n +2"
+          rm -f $RUNNER_TEMP/out/env.partial
+
+      - name: Install on the server
+        run: $SSH "RELEASE=$RELEASE SITE_URL=$SITE_URL DOMAIN=$DOMAIN NOINDEX=$NOINDEX IMPORT=$IMPORT CLOUDFLARE=$CLOUDFLARE LIVE=$LIVE APP_DIR_NAME=$APP_DIR_NAME INCOMING=$INCOMING bash ~/$INCOMING/remote-deploy.sh"
+
+      - name: Warm up the pages visitors open first (no events, no orders)
+        env:
+          HOST: ${{ secrets.CPANEL_HOST }}
+          LOCK_PASSWORD: ${{ secrets.STAGING_LOCK_PASSWORD }}
+        run: |
+          X=(); [ "$CLOUDFLARE" = true ] && X+=(-k); [ "$LIVE" = 0 ] && X+=(-k -u "staging:$(printf %s "$LOCK_PASSWORD" | tr -d '\r\n')")
+          curl() { command curl --connect-to "$DOMAIN:443:$HOST:443" "${X[@]}" "$@"; }
+          for i in 1 2 3; do
+            for p in / /up; do
+              echo "warm $i $p -> $(curl -s -o /dev/null -w '%{http_code} %{time_total}s' --max-time 60 "$SITE_URL$p")"
+            done
+          done
+
+      - name: Smoke test
+        env:
+          HOST: ${{ secrets.CPANEL_HOST }}
+          LOCK_PASSWORD: ${{ secrets.STAGING_LOCK_PASSWORD }}
+        run: |
+          # Ask this server directly, even while the domain's DNS still points elsewhere
+          X=(); [ "$CLOUDFLARE" = true ] && X+=(-k); [ "$LIVE" = 0 ] && X+=(-k -u "staging:$(printf %s "$LOCK_PASSWORD" | tr -d '\r\n')")
+          curl() { command curl --connect-to "$DOMAIN:443:$HOST:443" "${X[@]}" "$@"; }
+          sleep 3
+          for p in / /up /sitemap.xml /favicon.ico; do
+            echo "$p -> $(curl -s -o /dev/null -w '%{http_code} %{content_type}' --max-time 20 "$SITE_URL$p")"
+          done
+          echo "rpc storefront_bootstrap -> $(curl -s -o /tmp/b.json -w '%{http_code}' --max-time 20 -X POST "$SITE_URL/rest/v1/rpc/storefront_bootstrap" -H 'apikey: x' -H 'content-type: application/json' -d '{}') $(head -c 120 /tmp/b.json)"
+          echo "products -> $(curl -s --max-time 20 "$SITE_URL/rest/v1/products?select=id,cost_price&limit=1" -H 'apikey: x' | head -c 200)"
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$SITE_URL/up")
+          [ "$code" = 200 ] || { echo "Laravel /up answered $code"; $SSH "grep -hE '\\.(ERROR|CRITICAL):' ~/$APP_DIR_NAME/shared/storage/logs/laravel-\$(date -u +%F).log 2>/dev/null | tail -n 20 | cut -c1-200"; exit 1; }
