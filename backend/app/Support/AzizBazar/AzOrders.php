@@ -6,6 +6,7 @@ use App\Support\Db\Rows;
 use App\Support\Sms\OrderNotifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Sending a shop order to Aziz Bazar and following it.
@@ -81,6 +82,40 @@ final class AzOrders
         $row = DB::table('az_orders')->where('order_id', $orderId)->first();
 
         return $row && $row->stage !== 'cancelled' ? $row : null;
+    }
+
+    /**
+     * For the orders list: only orders with an Aziz Bazar item are returned.
+     * state: send (can be sent now), sent, booked (own courier already booked), closed (status does not allow it).
+     *
+     * @return array<string, array{state: string, number: ?string, stage: ?string}>
+     */
+    public static function listState(array $ids): array
+    {
+        $ids = array_slice(array_values(array_filter($ids, fn ($i) => is_string($i) && Str::isUuid($i))), 0, 200);
+        if ($ids === []) {
+            return [];
+        }
+        $with = DB::table('order_items as oi')->join('az_products as ap', 'ap.product_id', '=', 'oi.product_id')
+            ->whereIn('oi.order_id', $ids)->distinct()->pluck('oi.order_id')->all();
+        if ($with === []) {
+            return [];
+        }
+        $links = DB::table('az_orders')->whereIn('order_id', $with)->get()->keyBy('order_id');
+        $out = [];
+        foreach (DB::table('orders')->whereIn('id', $with)->get(['id', 'status', 'is_deleted', 'consignment_id']) as $o) {
+            $link = $links[$o->id] ?? null;
+            $link = $link && $link->stage !== 'cancelled' ? $link : null;
+            $state = match (true) {
+                $link !== null && $link->az_order_id !== null => 'sent',
+                $o->is_deleted || ! in_array($o->status, ['pending', 'confirmed'], true) => 'closed',
+                $o->consignment_id !== null => 'booked',
+                default => 'send',
+            };
+            $out[$o->id] = ['state' => $state, 'number' => $link->az_number ?? null, 'stage' => $link->stage ?? null];
+        }
+
+        return $out;
     }
 
     /** What would be sent, with the amounts staff may change. */

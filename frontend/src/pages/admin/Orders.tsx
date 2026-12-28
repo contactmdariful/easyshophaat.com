@@ -114,6 +114,8 @@ import { runCourierSyncBatches, type SyncProgress } from '@/lib/courierSyncBatch
 import { checkCourierStatusAfterBooking } from '@/lib/courierCheckAfterBooking';
 import ShippingConfirmModal from '@/components/admin/ShippingConfirmModal';
 import OrderCardView from '@/components/admin/OrderCardView';
+import AzListButton from '@/components/admin/azizbazar/AzListButton';
+import { useAzListState } from '@/lib/azizbazar';
 import WhatsAppInvoiceModal from '@/components/admin/WhatsAppInvoiceModal';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ALL_ORDER_STATUSES, DEFAULT_SMS_NOTIFY_STATUSES } from '@/lib/orderLifecycle';
@@ -795,6 +797,7 @@ const Orders = () => {
   const showProfit = isSuperAdmin || hasPermission('accounting.view');
   const { data: orderFinance, isLoading: orderFinanceLoading } = useOrdersFinance(displayedOrders.map((o) => o.id), showProfit && activeTab !== 'trash');
   const displayedAbandonedOrders = orderDisplayPage(abandonedOrders, currentPage);
+  const { data: azStates } = useAzListState(activeTab === 'active' ? displayedOrders.map((o) => o.id) : []);
   const visibleOrders = activeTab === 'abandoned' ? displayedAbandonedOrders : displayedOrders;
   const uniquePhones = useMemo(() => [...new Set(visibleOrders.map(o => courierPhone(o.customer_phone)))].sort(),
     [visibleOrders.map(o => o.customer_phone).join('|')]);
@@ -1291,6 +1294,7 @@ const Orders = () => {
               productsLoading={productsLoading}
               productsError={!!productsError}
               financeMap={showProfit ? orderFinance : undefined}
+              azStates={azStates}
             />
           )
         ) : (
@@ -1365,6 +1369,7 @@ const Orders = () => {
                       </div>
                       <div className="mt-1 whitespace-nowrap text-xs text-muted-foreground">{format(new Date(order.created_at), 'dd MMM yy')}</div>
                       <div className="whitespace-nowrap text-xs text-muted-foreground">{format(new Date(order.created_at), 'hh:mm a')}</div>
+                      <AzListButton orderId={order.id} info={azStates?.[order.id]} />
                     </TableCell>
                     <TableCell className="align-top"><OrderProductSummary items={orderProducts(order)} loading={productsLoading} error={!!productsError} /></TableCell>
                     <TableCell className="align-top">

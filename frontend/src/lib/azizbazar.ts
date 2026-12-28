@@ -35,6 +35,20 @@ export interface AzPreview {
 
 export const azCall = <T,>(action: string, extra: Record<string, unknown> = {}) => invokeFunction<T>('azizbazar', { action, ...extra });
 
+export type AzListState = { state: 'send' | 'sent' | 'booked' | 'closed'; number: string | null; stage: string | null };
+
+/** Aziz Bazar state of the orders on screen. Orders without an Aziz Bazar item are left out. */
+export function useAzListState(ids: string[]) {
+  return useQuery({
+    queryKey: ['azizbazar', 'list', ids.join()],
+    queryFn: async () => (await azCall<{ orders?: Record<string, AzListState> }>('list', { order_ids: ids }))?.orders ?? {},
+    enabled: ids.length > 0,
+    retry: false,
+    staleTime: 30_000,
+    placeholderData: (previous: Record<string, AzListState> | undefined) => previous,
+  });
+}
+
 export const IMPORT_BATCH = 5;
 
 export function useAzStatus() {

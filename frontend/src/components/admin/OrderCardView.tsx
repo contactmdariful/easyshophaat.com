@@ -4,6 +4,8 @@ import SourceBadge from '@/components/admin/orders/SourceBadge';
 import OrderLockBadge from '@/components/admin/orders/OrderLockBadge';
 import OrderRowTeam from '@/components/admin/orders/OrderRowTeam';
 import RiskBadge from '@/components/admin/orders/RiskBadge';
+import AzListButton from '@/components/admin/azizbazar/AzListButton';
+import type { AzListState } from '@/lib/azizbazar';
 import type { OrderRiskInfo } from '@/lib/orderRisk';
 import PhoneLink from '@/components/admin/PhoneLink';
 import { taka, type FinanceOrderRow } from '@/hooks/useFinance';
@@ -109,6 +111,8 @@ interface OrderCardViewProps {
   financeMap?: Map<string, FinanceOrderRow>;
   /** Staff risk advice by order id (yellow / red get a badge). */
   riskMap?: Record<string, OrderRiskInfo>;
+  /** Aziz Bazar state by order id (orders with an Aziz Bazar item only). */
+  azStates?: Record<string, AzListState>;
 }
 
 const OrderCardView = ({
@@ -143,6 +147,7 @@ const OrderCardView = ({
   courierLoading,
   courierError,
   riskMap,
+  azStates,
 }: OrderCardViewProps) => {
   return (
     <div className="space-y-3">
@@ -187,6 +192,7 @@ const OrderCardView = ({
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {format(new Date(order.created_at), 'dd MMM yyyy, hh:mm a')}
                     </p>
+                    <AzListButton orderId={order.id} info={azStates?.[order.id]} />
                   </div>
                 </div>
                 <span className="text-base font-bold text-primary whitespace-nowrap">৳{order.total}</span>
