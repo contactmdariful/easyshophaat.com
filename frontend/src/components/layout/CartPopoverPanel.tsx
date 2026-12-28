@@ -1,11 +1,9 @@
 import { ShoppingBag, Trash2, ShoppingCart, Plus, Minus, Cpu } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { lineTotal } from '@/lib/quantityTiers';
 import { useCart } from '@/contexts/CartContext';
 import { getOptimizedImageUrl } from '@/lib/imageUtils';
@@ -13,30 +11,34 @@ import { getOptimizedImageUrl } from '@/lib/imageUtils';
 const CartPopoverPanel = ({ defaultOpen = false }: { defaultOpen?: boolean }) => {
   const { items, removeItem, updateQuantity, getCartTotal, getItemCount, clearCart, setCheckoutOpen } = useCart();
 
+  const [open, setOpen] = useState(defaultOpen);
+  const close = () => setOpen(false);
+  // The "Added to cart" notice sits where the drawer's buttons are.
+  useEffect(() => { if (open) toast.dismiss(); }, [open]);
   const itemCount = getItemCount();
   const cartTotal = getCartTotal();
 
   return (
-    <Popover defaultOpen={defaultOpen}>
-      <PopoverTrigger asChild>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
         <Button variant="ghost" size="icon" className="relative h-11 w-11 hover:text-primary [&_svg]:size-[22px]" aria-label="Cart">
           <ShoppingCart />
           <span className={`absolute right-0 top-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground ${itemCount > 0 ? 'flex' : 'hidden'}`}>
             {itemCount > 99 ? '99+' : itemCount}
           </span>
         </Button>
-      </PopoverTrigger>
-      <PopoverContent data-cart-panel align="end" className="w-80 sm:w-96 p-0">
-        <div className="p-4 border-b flex items-center justify-between">
-          <h3 className="font-semibold flex items-center gap-2">
-            <ShoppingCart className="h-4 w-4" />
+      </SheetTrigger>
+      <SheetContent data-cart-panel side="right" aria-describedby={undefined} className="flex w-[90%] max-w-md flex-col gap-0 p-0 sm:max-w-md">
+        <div className="flex items-center justify-between border-b py-3 pl-4 pr-12">
+          <SheetTitle className="flex items-center gap-2 text-lg">
+            <ShoppingCart className="h-5 w-5" />
             Your Cart
             {itemCount > 0 && (
               <span className="text-muted-foreground text-sm font-normal">
                 ({itemCount} items)
               </span>
             )}
-          </h3>
+          </SheetTitle>
           {items.length > 0 && (
             <Button 
               variant="ghost" 
@@ -51,7 +53,7 @@ const CartPopoverPanel = ({ defaultOpen = false }: { defaultOpen?: boolean }) =>
 
         {items.length > 0 ? (
           <>
-            <div className="max-h-72 overflow-y-auto overscroll-contain">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <div className="p-4 space-y-4">
                 {items.map((item) => (
                   <div key={`${item.productId}-${item.size}-${item.color || 'no-color'}`} className="flex gap-3">
@@ -74,7 +76,7 @@ const CartPopoverPanel = ({ defaultOpen = false }: { defaultOpen?: boolean }) =>
                     <div className="flex-1 min-w-0 space-y-1">
                       <h4 className="font-medium text-sm line-clamp-1">{item.productName}</h4>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span>Variant: {item.size}</span>
+                        {item.size && <span>Variant: {item.size}</span>}
                         {item.color && (
                           <span className="flex items-center gap-1">
                             <span
@@ -122,25 +124,25 @@ const CartPopoverPanel = ({ defaultOpen = false }: { defaultOpen?: boolean }) =>
                 <span className="text-sm text-muted-foreground">Subtotal</span>
                 <span className="font-bold text-lg">৳{cartTotal}</span>
               </div>
-              <Link to="/cart" className="block mb-2">
+              <Link to="/cart" className="block mb-2" onClick={close}>
                 <Button variant="outline" className="w-full">View Cart</Button>
               </Link>
-              <Button className="w-full" onClick={() => setCheckoutOpen(true)}>
+              <Button className="w-full" onClick={() => { close(); setCheckoutOpen(true); }}>
                 Checkout
               </Button>
             </div>
           </>
         ) : (
-          <div className="p-8 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
             <ShoppingBag className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
             <p className="text-muted-foreground">Your cart is empty</p>
-            <Link to="/shop">
+            <Link to="/shop" onClick={close}>
               <Button variant="outline" size="sm" className="mt-4">Start Shopping</Button>
             </Link>
           </div>
         )}
-      </PopoverContent>
-    </Popover>
+      </SheetContent>
+    </Sheet>
   );
 };
 
