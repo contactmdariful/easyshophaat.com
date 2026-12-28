@@ -9,9 +9,10 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useCart } from '@/contexts/CartContext';
 import { ProductWithDetails } from '@/types/database';
 import SizeSelectionModal from './SizeSelectionModal';
+import WishlistButton from './WishlistButton';
 import { fromPrice, hasOwnPrices, pickVariant } from '@/lib/variantOptions';
 import ProductOfferBadges from './ProductOfferBadges';
-import { ShoppingCart, Star, Cpu } from 'lucide-react';
+import { CircleCheck, Star, Cpu } from 'lucide-react';
 import { toast } from 'sonner';
 import type { ProductRating } from '@/hooks/useProductRatings';
 import {
@@ -28,7 +29,7 @@ interface ProductCardProps {
   cartOnly?: boolean;
 }
 
-const ProductCard = ({ product, ratingData, priority = false, cartOnly = true }: ProductCardProps) => {
+const ProductCard = ({ product, ratingData, priority = false, cartOnly = false }: ProductCardProps) => {
   const freeDelivery = useFreeDelivery(product.free_shipping);
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState<'buy' | 'cart'>('buy');
@@ -157,14 +158,14 @@ const ProductCard = ({ product, ratingData, priority = false, cartOnly = true }:
   return (
     <>
       <div
-        className="group neo-card overflow-hidden"
+        className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-2 transition-shadow hover:shadow-lg sm:p-3"
         onMouseEnter={handlePrefetch}
         onTouchStart={handlePrefetch}
         onFocus={handlePrefetch}
       >
         {/* Image — 3:4 portrait */}
         <div
-          className="relative aspect-square overflow-hidden cursor-pointer bg-muted/20"
+          className="relative aspect-square overflow-hidden rounded-xl cursor-pointer bg-muted/40"
           onClick={() => navigate(`/product/${product.slug}`)}
         >
           {displayImage ? (
@@ -186,17 +187,19 @@ const ProductCard = ({ product, ratingData, priority = false, cartOnly = true }:
             </div>
           )}
 
-          {/* Offer badges — same design as product page, compact */}
-          <ProductOfferBadges
-            compact
-            discountPercent={hasDiscount ? discountPercent : 0}
-            freeShipping={freeDelivery}
-            limitedOffer={!!hasDiscount && isOfferLive((product as { offer_ends_at?: string | null }).offer_ends_at)}
-          />
+          {product.is_featured ? (
+            <span className="absolute left-2 top-2 rounded-full bg-red-700 px-2.5 py-1 text-[11px] font-bold text-white sm:text-xs">Best Seller</span>
+          ) : (
+            <ProductOfferBadges
+              compact
+              discountPercent={0}
+              freeShipping={freeDelivery}
+              limitedOffer={!!hasDiscount && isOfferLive((product as { offer_ends_at?: string | null }).offer_ends_at)}
+            />
+          )}
 
-          {/* Rating — top right */}
           {ratingData && ratingData.averageRating > 0 && (
-            <div className="absolute top-3 right-3 flex items-center gap-1 bg-foreground/60 backdrop-blur-sm text-white text-xs font-semibold px-2 py-1 rounded-full">
+            <div className="absolute bottom-2 left-2 flex items-center gap-1 bg-foreground/70 text-white text-xs font-semibold px-2 py-1 rounded-full">
               <Star className="h-3 w-3 fill-accent text-accent" />
               {ratingData.averageRating.toFixed(1)}
             </div>
@@ -211,24 +214,30 @@ const ProductCard = ({ product, ratingData, priority = false, cartOnly = true }:
           )}
         </div>
 
+        <WishlistButton productId={product.id} className="absolute right-4 top-4 sm:right-5 sm:top-5" />
+
         {/* Info section */}
-        <div className="p-3 sm:p-3.5 space-y-1">
+        <div className="flex flex-1 flex-col gap-1 pt-2.5">
           <h3
-            className="font-medium text-sm leading-snug line-clamp-2 cursor-pointer hover:text-primary transition-colors text-foreground"
+            className="truncate text-sm font-semibold leading-snug cursor-pointer hover:text-primary transition-colors text-foreground sm:text-[15px]"
+            title={name}
             onClick={() => navigate(`/product/${product.slug}`)}
           >
             {name}
           </h3>
 
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-base font-bold text-primary">
-              <span className="text-xs font-medium">{t('common.taka')}</span>{Math.round(shownPrice).toLocaleString('en-US')}
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xl font-extrabold text-foreground sm:text-2xl">
+              {t('common.taka')}{Math.round(shownPrice).toLocaleString('en-US')}
             </span>
             {hasDiscount && (
-              <span className="text-xs text-muted-foreground line-through">
+              <span className="text-sm text-muted-foreground line-through">
                 {t('common.taka')}{Math.round(product.compare_price!).toLocaleString('en-US')}
               </span>
             )}
+          </div>
+          <div className="flex min-h-5 items-center gap-1.5 text-[13px] font-semibold text-emerald-700">
+            {hasDiscount && (<><CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />Save {t('common.taka')}{Math.round(product.compare_price! - product.price).toLocaleString('en-US')}</>)}
           </div>
 
           {/* Color swatches */}
@@ -273,25 +282,25 @@ const ProductCard = ({ product, ratingData, priority = false, cartOnly = true }:
             </div>
           )}
 
-          <div className="flex gap-1.5 pt-1 overflow-hidden">
-            <Button
-              onClick={handleAddToCart}
-              size="sm"
-              variant="outline"
-              className="flex-1 min-w-0 h-9 text-[13px] font-bold rounded-lg gap-1 px-2"
-              disabled={totalStock === 0}
-            >
-              <ShoppingCart className="h-3 w-3 shrink-0" />
-              <span className="truncate">Add to Cart</span>
-            </Button>
+          {/* Side by side when the card is wide enough for both labels, stacked otherwise. */}
+          <div className="mt-auto grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-1.5 pt-2 sm:gap-2">
             {!cartOnly && <Button
               onClick={handleBuyNow}
               size="sm"
-              className="flex-1 min-w-0 h-9 text-[13px] font-bold rounded-lg px-2"
+              className="h-10 min-w-0 rounded-lg px-2 text-[13px] font-bold sm:h-11 sm:text-sm"
               disabled={totalStock === 0}
             >
               <span className="truncate">Buy Now</span>
             </Button>}
+            <Button
+              onClick={handleAddToCart}
+              size="sm"
+              variant="outline"
+              className="h-10 min-w-0 rounded-lg border-[1.5px] border-primary px-2 text-[13px] font-bold text-primary hover:bg-primary/5 hover:text-primary sm:h-11 sm:text-sm"
+              disabled={totalStock === 0}
+            >
+              <span className="truncate">Add to Cart</span>
+            </Button>
           </div>
         </div>
       </div>

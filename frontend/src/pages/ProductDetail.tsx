@@ -308,7 +308,7 @@ const ProductDetail = () => {
 
       <div className="container mx-auto px-4 pt-2 pb-20 sm:px-6 md:pt-10 lg:px-8 lg:pb-28">
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-14">
-          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-start lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-4">
           <ProductGallery
             images={productImages}
             videoUrl={product.video_url}
@@ -322,7 +322,7 @@ const ProductDetail = () => {
           />
           </div>
 
-          <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-1 lg:space-y-6">
+          <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-1 lg:self-start lg:space-y-6 lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-7">
             {/* The product name exactly as written in Admin → Products. */}
             <div>
               <h1 className="font-bangla text-xl font-semibold leading-snug tracking-normal text-foreground break-words md:text-[28px] md:leading-tight">{name}</h1>
