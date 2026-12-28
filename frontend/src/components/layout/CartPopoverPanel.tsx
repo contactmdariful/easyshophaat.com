@@ -19,11 +19,11 @@ const CartPopoverPanel = ({ defaultOpen = false }: { defaultOpen?: boolean }) =>
   return (
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative lg:h-[2.9em] lg:w-[2.9em] lg:rounded-[0.9em] lg:border lg:border-border/70 lg:bg-background lg:shadow-sm lg:hover:border-primary/50 lg:hover:text-primary lg:text-[length:var(--hb)] lg:[&_svg]:size-[1.45em]" aria-label="Cart">
-          <ShoppingCart className="h-5 w-5 lg:h-[1.45em] lg:w-[1.45em]" />
-          <span className={`absolute -top-1 -right-1 lg:-top-[0.6em] lg:-right-[0.6em] h-5 w-5 lg:h-[1.55em] lg:w-[1.55em] rounded-full bg-primary text-xs lg:text-[0.8em] text-primary-foreground items-center justify-center font-semibold ${itemCount > 0 ? 'flex' : 'hidden lg:flex'}`}>
-              {itemCount > 99 ? '99+' : itemCount}
-            </span>
+        <Button variant="ghost" size="icon" className="relative h-11 w-11 hover:text-primary [&_svg]:size-[22px]" aria-label="Cart">
+          <ShoppingCart />
+          <span className={`absolute right-0 top-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground ${itemCount > 0 ? 'flex' : 'hidden'}`}>
+            {itemCount > 99 ? '99+' : itemCount}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent data-cart-panel align="end" className="w-80 sm:w-96 p-0">

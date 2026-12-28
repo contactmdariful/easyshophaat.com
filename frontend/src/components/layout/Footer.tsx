@@ -1,260 +1,210 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Banknote, Headphones, RotateCcw, Truck, ChevronRight, CreditCard, Facebook, Instagram, Mail, MapPin, MessageCircle, Music2, Phone, Youtube } from 'lucide-react';
+import { ChevronDown, Facebook, Instagram, MapPin, MessageCircle, Music2, Phone, User, Youtube } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useSiteInfo } from '@/hooks/useSettings';
 import { useFooterSettings, useFooterLinks } from '@/hooks/useFooterSettings';
-import { DEFAULT_PAYMENT_IMAGE, parseFooterDesign } from '@/lib/footerDesign';
+import { useCategoryTree } from '@/hooks/useCategoryTree';
+import { parseFooterDesign } from '@/lib/footerDesign';
 import { getOptimizedImageUrl } from '@/lib/imageUtils';
+import { cn } from '@/lib/utils';
 
-const FALLBACK_LINKS: Record<string, { title: string; url: string }[]> = {
-  'Quick Links': [
+type FooterLinkRow = { title: string; url: string };
+
+const FALLBACK_GROUPS: [string, FooterLinkRow[]][] = [
+  ['Quick Links', [
     { title: 'Shop', url: '/shop' },
     { title: 'About Us', url: '/about' },
     { title: 'Contact Us', url: '/contact' },
     { title: 'Track Order', url: '/track-order' },
-  ],
-  'Policies': [
-    { title: 'Privacy Policy', url: '/privacy-policy' },
-    { title: 'Terms & Conditions', url: '/terms-conditions' },
+    { title: 'My Account', url: '/account' },
+  ]],
+  ['Policies', [
     { title: 'Shipping Policy', url: '/shipping-policy' },
     { title: 'Return Policy', url: '/return-policy' },
-  ],
-};
-
-const TRUST = [
-  { icon: Banknote, title: 'Cash on Delivery', text: 'Pay when you receive' },
-  { icon: Truck, title: 'Nationwide Delivery', text: 'Inside and outside Dhaka' },
-  { icon: RotateCcw, title: 'Easy Returns', text: 'As per our return policy' },
-  { icon: Headphones, title: 'Customer Support', text: 'We are here to help' },
+    { title: 'Privacy Policy', url: '/privacy-policy' },
+    { title: 'Terms & Conditions', url: '/terms-conditions' },
+  ]],
 ];
 
-const CSS = `
-.zf{position:relative;overflow:hidden}
-.zf-link{display:inline-flex;align-items:center;gap:.65rem;transition:color .2s,transform .2s}
-.zf-link svg{transition:transform .2s}
-.zf-link:hover{transform:translateX(2px)}
-.zf-link:hover svg{transform:translateX(3px)}
-.zf-soc{transition:transform .25s,box-shadow .25s,border-color .25s,background-color .25s}
-.zf-soc:hover{transform:translateY(-3px)}
-.zf-card{transition:transform .2s,border-color .2s,background-color .2s}
-a.zf-card:hover{transform:translateX(3px)}
-@keyframes zf-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-@keyframes zf-drift{0%,100%{transform:translateX(0)}50%{transform:translateX(-28px)}}
-@keyframes zf-glow{0%,100%{opacity:.55}50%{opacity:.85}}
-[data-zf="pre"] .zf-rise{opacity:0}
-[data-zf="in"] .zf-rise{animation:zf-rise .65s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*90ms)}
-.zf-wave{animation:zf-drift 14s ease-in-out infinite,zf-glow 7s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){[data-zf] .zf-rise{animation:none;opacity:1}.zf-wave{animation:none}.zf-link,.zf-soc,.zf-card{transition:none}}
-`;
+const DEFAULT_PAYMENTS = ['Cash on Delivery', 'bKash', 'Nagad', 'Rocket', 'Visa', 'Mastercard'];
+
+const FooterAnchor = ({ link, className }: { link: FooterLinkRow; className: string }) =>
+  link.url.startsWith('/')
+    ? <Link to={link.url} className={className}>{link.title}</Link>
+    : <a href={link.url} target="_blank" rel="noopener noreferrer" className={className}>{link.title}</a>;
 
 const Footer = () => {
   const { t } = useLanguage();
   const { data: siteInfo } = useSiteInfo();
   const { data: footerSettings } = useFooterSettings();
   const { data: footerLinks } = useFooterLinks();
+  const { data: categoryTree } = useCategoryTree();
   const d = useMemo(() => parseFooterDesign(footerSettings?.design), [footerSettings?.design]);
-  const rootRef = useRef<HTMLElement>(null);
 
-  // Entrance animation: hidden only while we know the observer will reveal it.
-  useEffect(() => {
-    const el = rootRef.current;
-    if (!el) return;
-    if (!d.animate || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.dataset.zf = 'off'; return; }
-    el.dataset.zf = 'pre';
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.dataset.zf = 'in'; io.disconnect(); } }, { threshold: 0.08 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [d.animate]);
+  // Link groups come from Admin → Content → Footer Links. "Policies" goes to the small row at the bottom.
+  const groups = useMemo<[string, FooterLinkRow[]][]>(() => {
+    if (!footerLinks || footerLinks.length === 0) return FALLBACK_GROUPS;
+    const map = new Map<string, FooterLinkRow[]>();
+    for (const l of footerLinks) map.set(l.group_name_en, [...(map.get(l.group_name_en) || []), { title: l.title_en, url: l.url }]);
+    return [...map.entries()];
+  }, [footerLinks]);
+  const policyLinks = groups.filter(([g]) => /polic/i.test(g)).flatMap(([, l]) => l);
+  const mainLinks = groups.filter(([g]) => !/polic/i.test(g)).flatMap(([, l]) => l);
 
   const siteName = siteInfo?.name_en || 'EasyShopHaat.com';
-  const ownFooterLogo = (siteInfo as any)?.footer_logo_url as string | undefined;
-  // A logo uploaded for the footer keeps its colours; the header logo is turned white to suit the dark footer.
-  const footerLogoUrl = ownFooterLogo || (siteInfo as any)?.header_logo_url || (siteInfo as any)?.logo_url;
-  const footerLogoHeight = (siteInfo as any)?.footer_logo_height || 32;
-  const aboutText = footerSettings?.about_text_en || 'Your trusted online shopping destination.';
-  const copyrightText = footerSettings?.copyright_text_en;
-  const paymentImage = footerSettings?.payment_image_url || DEFAULT_PAYMENT_IMAGE;
+  const info = siteInfo as (typeof siteInfo & { footer_logo_url?: string; header_logo_url?: string; footer_logo_height?: number }) | undefined;
+  const lightLogo = info?.header_logo_url || info?.logo_url || info?.footer_logo_url;
+  const darkLogo = info?.footer_logo_url;
+  const logoHeight = info?.footer_logo_height || 36;
+  const about = footerSettings?.about_text_en || 'Your trusted online shopping destination.';
+  const copyright = footerSettings?.copyright_text_en || `© ${new Date().getFullYear()} ${siteName}. ${t('footer.rights')}.`;
 
-  const groupedLinks = useMemo(() => {
-    if (!footerLinks || footerLinks.length === 0) return {};
-    return footerLinks.reduce((acc, link) => {
-      if (!acc[link.group_name_en]) acc[link.group_name_en] = [];
-      acc[link.group_name_en].push(link);
-      return acc;
-    }, {} as Record<string, typeof footerLinks>);
-  }, [footerLinks]);
-
-  const hasDbLinks = Object.keys(groupedLinks).length > 0;
-  const linkGroups = hasDbLinks
-    ? Object.entries(groupedLinks)
-    : Object.entries(FALLBACK_LINKS).map(([group, links]) => [
-        group,
-        links.map((l, i) => ({ id: `fallback-${i}`, title_en: l.title, url: l.url, group_name_en: group, sort_order: i, is_active: true })),
-      ] as const);
-
-  const whatsappLink = footerSettings?.whatsapp_number
+  const phone = d.showContact ? footerSettings?.contact_phone || siteInfo?.phone : '';
+  const email = d.showContact ? footerSettings?.contact_email || siteInfo?.email : '';
+  const address = d.showContact ? footerSettings?.contact_address || siteInfo?.address : '';
+  const whatsapp = footerSettings?.whatsapp_number
     ? `https://wa.me/${footerSettings.whatsapp_number}${footerSettings.whatsapp_message ? `?text=${encodeURIComponent(footerSettings.whatsapp_message)}` : ''}`
     : null;
-  const hasSocialLinks = footerSettings?.facebook_url || footerSettings?.youtube_url || footerSettings?.instagram_url || footerSettings?.tiktok_url || whatsappLink;
-  const phone = footerSettings?.contact_phone || siteInfo?.phone;
-  const email = footerSettings?.contact_email || siteInfo?.email;
-  const address = footerSettings?.contact_address || siteInfo?.address;
-  const hasContact = d.showContact && (phone || email || address);
-  const cols = 1 + linkGroups.length + (hasContact ? 1 : 0);
+  const socials = d.showSocial ? [
+    { label: 'Facebook', href: footerSettings?.facebook_url, icon: Facebook },
+    { label: 'YouTube', href: footerSettings?.youtube_url, icon: Youtube },
+    { label: 'Instagram', href: footerSettings?.instagram_url, icon: Instagram },
+    { label: 'TikTok', href: footerSettings?.tiktok_url, icon: Music2 },
+    { label: 'WhatsApp', href: whatsapp, icon: MessageCircle },
+  ].filter((s) => !!s.href) : [];
 
-  const css = { '--zf-accent': d.accent, '--zf-card': d.card, '--zf-text': d.text } as React.CSSProperties;
-  const heading = (text: string, i: number) => (
-    <div className="zf-rise" style={{ '--i': i } as React.CSSProperties}>
-      <h4 className="text-[13px] font-bold uppercase tracking-wider" style={{ color: d.text }}>{text}</h4>
-      <div className="mt-2 h-[2px] w-9 rounded-full" style={{ background: d.accent }} />
+  const payImage = footerSettings?.payment_image_url;
+  const typed = (footerSettings?.payment_methods || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const payments = typed.length ? typed : DEFAULT_PAYMENTS;
+
+  const brand = (dark: boolean) => {
+    const src = dark ? darkLogo || lightLogo : lightLogo;
+    return (
+      <Link to="/" className="inline-block">
+        {src ? (
+          <img src={getOptimizedImageUrl(src, 240, 80)} alt={siteName} width={240} height={67} loading="lazy" decoding="async"
+            style={{ height: `${logoHeight}px` }} className={cn('w-auto max-w-[240px] object-contain', dark && !darkLogo && 'brightness-0 invert')} />
+        ) : dark ? (
+          <span className="text-[22px] font-extrabold tracking-tight">{siteName}</span>
+        ) : (
+          <span className="text-3xl font-extrabold tracking-tight text-secondary">
+            {siteName.endsWith('.com') ? <>{siteName.slice(0, -4)}<span className="text-primary">.com</span></> : siteName}
+          </span>
+        )}
+      </Link>
+    );
+  };
+
+  const paymentRow = d.showPayment && (payImage ? (
+    <img src={payImage} alt="Accepted payment methods" loading="lazy" decoding="async"
+      className="h-[var(--hm)] w-auto max-w-full rounded-md bg-white object-contain px-2 md:h-[var(--h)]"
+      style={{ '--h': `${d.payImgH}px`, '--hm': `${d.payImgHM}px` } as React.CSSProperties} />
+  ) : (
+    <ul aria-label="Accepted payment methods" className="flex flex-wrap gap-1.5 md:gap-2">
+      {payments.map((p) => <li key={p} className="rounded-md bg-white px-[11px] py-[5px] text-xs font-bold text-secondary">{p}</li>)}
+    </ul>
+  ));
+
+  const cookie = d.cookieLabel && (
+    <Link to="/privacy/advertising" className="underline-offset-4 opacity-90 hover:underline">{d.cookieLabel}</Link>
+  );
+
+  const card = (icon: React.ReactNode, label: string, body: React.ReactNode) => (
+    <div className="flex min-w-0 flex-1 basis-[260px] items-center gap-3.5 rounded-[14px] border border-primary/20 bg-primary/5 p-[18px]">
+      <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">{icon}</span>
+      <span className="min-w-0"><span className="block text-xs text-muted-foreground">{label}</span><span className="block break-words text-[15px] font-bold">{body}</span></span>
     </div>
   );
 
+  const mobileGroups: [string, FooterLinkRow[]][] = [
+    ['Shop', [...(categoryTree || []).map((c) => ({ title: c.name_en, url: `/category/${c.slug}` })), { title: 'All Products', url: '/shop' }]],
+    ...groups,
+  ];
+
   return (
-    <footer ref={rootRef} className="zf pb-20 lg:pb-0" style={{ ...css, background: `linear-gradient(180deg, ${d.bg}, ${d.bgTo})`, color: d.text }}>
-      <style>{CSS}</style>
-
-      {d.showWave && (
-        <svg aria-hidden className="zf-wave pointer-events-none absolute -bottom-2 left-0 h-32 w-[130%] sm:h-44" viewBox="0 0 1600 220" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="zf-g" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0" stopColor={d.accent} stopOpacity="0" />
-              <stop offset=".55" stopColor={d.accent} stopOpacity=".22" />
-              <stop offset="1" stopColor={d.accent} stopOpacity=".8" />
-            </linearGradient>
-            <filter id="zf-b"><feGaussianBlur stdDeviation="14" /></filter>
-          </defs>
-          <path d="M0 190 C 300 160 520 215 820 190 C 1120 165 1300 80 1600 70 L1600 220 L0 220 Z" fill="url(#zf-g)" filter="url(#zf-b)" />
-          <path d="M0 200 C 300 170 520 218 820 198 C 1120 178 1300 100 1600 92" fill="none" stroke={d.accent} strokeOpacity=".45" strokeWidth="2" />
-        </svg>
-      )}
-
-      <div className="relative z-10 border-b border-white/10">
-        <ul className="container mx-auto grid grid-cols-2 gap-4 px-4 py-5 sm:px-6 lg:grid-cols-4 lg:px-8">
-          {TRUST.map(({ icon: Icon, title, text }) => (
-            <li key={title} className="flex items-center gap-3">
-              <Icon className="h-7 w-7 shrink-0" style={{ color: d.accent }} aria-hidden="true" />
-              <span className="leading-tight"><span className="block text-sm font-bold">{title}</span><span className="block text-xs opacity-75">{text}</span></span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="container relative z-10 mx-auto px-4 pt-9 sm:px-6 lg:px-8 lg:pt-11">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-7 lg:gap-0 lg:[grid-template-columns:repeat(var(--cols),minmax(0,1fr))]" style={{ '--cols': cols } as React.CSSProperties}>
-          {/* Brand */}
-          <div className="col-span-2 space-y-4 lg:col-span-1 lg:pr-8">
-            <div className="zf-rise" style={{ '--i': 0 } as React.CSSProperties}>
-              {footerLogoUrl ? (
-                <Link to="/" className="inline-block">
-                  <img src={getOptimizedImageUrl(footerLogoUrl, 240, 80)} alt={siteName} width={240} height={67} loading="lazy" decoding="async" style={{ height: `${footerLogoHeight}px` }} className={`w-auto object-contain ${ownFooterLogo ? '' : 'brightness-0 invert'}`} />
-                </Link>
-              ) : (
-                <Link to="/" className="inline-block text-2xl font-extrabold tracking-tight">{siteName}</Link>
-              )}
-            </div>
-            <p className="zf-rise max-w-xs text-sm leading-snug opacity-80" style={{ '--i': 1 } as React.CSSProperties}>{aboutText}</p>
-            {d.showSocial && hasSocialLinks && (
-              <div className="zf-rise flex flex-wrap items-center gap-2.5" style={{ '--i': 2 } as React.CSSProperties}>
-                <SocialIcon href={footerSettings?.facebook_url} label="Facebook"><Facebook className="h-4 w-4" /></SocialIcon>
-                <SocialIcon href={footerSettings?.youtube_url} label="YouTube"><Youtube className="h-4 w-4" /></SocialIcon>
-                <SocialIcon href={footerSettings?.instagram_url} label="Instagram"><Instagram className="h-4 w-4" /></SocialIcon>
-                <SocialIcon href={footerSettings?.tiktok_url} label="TikTok"><Music2 className="h-4 w-4" /></SocialIcon>
-                <SocialIcon href={whatsappLink} label="WhatsApp"><MessageCircle className="h-4 w-4" /></SocialIcon>
-              </div>
-            )}
-          </div>
-
-          {/* Link groups (Policies, Quick Links … come from Footer Links in the admin) */}
-          {linkGroups.map(([groupName, links], gi) => (
-            <div key={groupName as string} className="space-y-4 lg:border-l lg:border-white/10 lg:px-8">
-              {heading(groupName as string, gi + 1)}
-              <ul className="space-y-2.5">
-                {(links as any[]).map((link: any, li: number) => {
-                  const inner = (<><ChevronRight className="h-3.5 w-3.5 shrink-0" strokeWidth={3} style={{ color: d.accent }} /><span>{link.title_en}</span></>);
-                  const cls = 'zf-link text-sm opacity-85 hover:opacity-100';
-                  return (
-                    <li key={link.id} className="zf-rise" style={{ '--i': gi + 2 + li * 0.4 } as React.CSSProperties}>
-                      {link.url.startsWith('/')
-                        ? <Link to={link.url} className={cls}>{inner}</Link>
-                        : <a href={link.url} target="_blank" rel="noopener noreferrer" className={cls}>{inner}</a>}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-
-          {/* Contact */}
-          {hasContact && (
-            <div className="col-span-2 space-y-4 lg:col-span-1 lg:border-l lg:border-white/10 lg:pl-8">
-              {heading(t('footer.contact'), linkGroups.length + 1)}
-              <ul className="space-y-2.5">
-                {phone && (
-                  <li className="zf-rise" style={{ '--i': 3 } as React.CSSProperties}>
-                    <a href={`tel:${phone}`} className="zf-card flex items-center gap-3 rounded-xl border border-white/10 px-4 py-2.5 text-sm" style={{ background: d.card }}>
-                      <Phone className="h-5 w-5 shrink-0" style={{ color: d.accent }} /><span>{phone}</span>
-                    </a>
-                  </li>
-                )}
-                {email && (
-                  <li className="zf-rise" style={{ '--i': 4 } as React.CSSProperties}>
-                    <a href={`mailto:${email}`} className="zf-card flex min-w-0 items-center gap-3 rounded-xl border border-white/10 px-4 py-2.5 text-sm" style={{ background: d.card }}>
-                      <Mail className="h-5 w-5 shrink-0" style={{ color: d.accent }} /><span className="min-w-0 break-all">{email}</span>
-                    </a>
-                  </li>
-                )}
-                {address && (
-                  <li className="zf-rise" style={{ '--i': 5 } as React.CSSProperties}>
-                    <div className="zf-card flex items-center gap-3 rounded-xl border border-white/10 px-4 py-2.5 text-sm leading-snug" style={{ background: d.card }}>
-                      <MapPin className="h-5 w-5 shrink-0" style={{ color: d.accent }} /><span>{address}</span>
-                    </div>
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
+    <footer className="mt-9">
+      {/* Tablet and desktop: white, centred */}
+      <div className="hidden border-t-[5px] border-primary bg-background text-foreground md:block">
+        <div className="container mx-auto px-6 pb-7 pt-9 text-center lg:px-8">
+          {brand(false)}
+          <p className="mb-[18px] mt-2 text-sm text-muted-foreground">{about}</p>
+          <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-7 gap-y-2">
+            {mainLinks.map((l) => <FooterAnchor key={l.title + l.url} link={l} className="text-[15px] font-semibold transition-colors hover:text-primary" />)}
+          </nav>
         </div>
-
-        {/* We Accept */}
-        {d.showPayment && (
-          <div className="zf-rise mt-8 flex flex-col gap-3 rounded-2xl px-4 py-3 shadow-[0_10px_40px_-12px_rgba(0,0,0,.6)] sm:flex-row sm:items-center sm:gap-5 sm:px-6" style={{ background: d.payBg, color: d.payText, '--i': 6 } as React.CSSProperties}>
-            <div className="flex shrink-0 items-center gap-4 sm:border-r sm:pr-5" style={{ borderColor: `${d.payText}26` }}>
-              {d.payIcon && <CreditCard className="h-8 w-8" strokeWidth={1.8} style={{ color: d.accent }} />}
-              <div className="leading-tight">
-                <p className="text-base font-bold">{d.payTitle}</p>
-                <p className="text-xs opacity-60">{d.paySub}</p>
-              </div>
-            </div>
-            <div className="min-w-0 flex-1 overflow-x-auto sm:flex sm:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <img src={paymentImage} alt="Accepted payment methods: Visa, Mastercard, American Express, UnionPay, bKash, Nagad, Rocket, Upay, Cash on Delivery"
-                loading="lazy" decoding="async"
-                className="block h-[var(--hm)] w-auto max-w-none object-contain sm:h-[var(--h)] sm:max-w-full"
-                style={{ '--h': `${d.payImgH}px`, '--hm': `${d.payImgHM}px` } as React.CSSProperties} />
+        {(phone || email || address || socials.length > 0) && (
+          <div className="container mx-auto flex flex-wrap gap-4 px-6 pb-7 lg:px-8">
+            {(phone || email) && card(<Phone className="h-[22px] w-[22px]" />, phone ? 'Call us' : 'Email us', <>
+              {phone && <a href={`tel:${phone}`} className="block hover:text-primary">{phone}</a>}
+              {email && <a href={`mailto:${email}`} className={cn('block break-all hover:text-primary', phone && 'text-xs font-medium text-muted-foreground')}>{email}</a>}
+            </>)}
+            {address && card(<MapPin className="h-[22px] w-[22px]" />, 'Address', address)}
+            {socials.length > 0 && card(<User className="h-[22px] w-[22px]" />, 'Follow us', (
+              <span className="flex flex-wrap gap-x-2">
+                {socials.map((s, i) => <span key={s.label}>{i > 0 && <span aria-hidden className="mr-2">·</span>}<a href={s.href!} target="_blank" rel="noopener noreferrer" className="hover:text-primary">{s.label}</a></span>)}
+              </span>
+            ))}
+          </div>
+        )}
+        {policyLinks.length > 0 && (
+          <div className="border-t border-border">
+            <div className="container mx-auto flex flex-wrap justify-center gap-x-6 gap-y-1 px-6 py-3.5 text-[13px] lg:px-8">
+              {policyLinks.map((l) => <FooterAnchor key={l.title + l.url} link={l} className="text-muted-foreground transition-colors hover:text-primary" />)}
             </div>
           </div>
         )}
+        <div className="bg-primary pb-20 text-primary-foreground lg:pb-0">
+          <div className="container mx-auto flex flex-wrap items-center justify-between gap-4 px-6 py-3.5 lg:px-8">
+            <p className="text-[13px]">{copyright}{cookie && <> <span className="mx-1 opacity-60">·</span>{cookie}</>}</p>
+            {paymentRow}
+          </div>
+        </div>
+      </div>
 
-        {/* Bottom bar */}
-        <div className="relative z-10 mt-6 border-t border-white/15 py-4 text-center">
-          <p className="text-xs opacity-80 sm:text-sm">
-            {copyrightText || `© ${new Date().getFullYear()} ${siteName}. ${t('footer.rights')}.`}
-            {d.cookieLabel && <> <span className="mx-1 hidden opacity-50 sm:inline">·</span><Link to="/privacy/advertising" className="mt-1 block underline-offset-4 opacity-80 hover:underline hover:opacity-100 sm:mt-0 sm:inline">{d.cookieLabel}</Link></>}
-          </p>
+      {/* Phone: main colour, one call button and foldable link lists */}
+      <div className="bg-primary text-primary-foreground md:hidden">
+        <div className="px-[18px] py-6">
+          {brand(true)}
+          <p className="mb-4 mt-2 text-[13px]">{about}</p>
+          {phone && (
+            <a href={`tel:${phone}`} className="mb-2.5 flex h-[50px] items-center justify-center gap-2.5 rounded-full bg-white text-lg font-extrabold text-primary">
+              <Phone className="h-5 w-5" />{phone}
+            </a>
+          )}
+          {mobileGroups.map(([name, links]) => (
+            <details key={name} className="group border-b border-white/30">
+              <summary className="flex h-12 cursor-pointer list-none items-center justify-between font-bold [&::-webkit-details-marker]:hidden">
+                {name}<ChevronDown className="h-[18px] w-[18px] transition-transform group-open:rotate-180" />
+              </summary>
+              <ul className="pb-2">
+                {links.map((l) => <li key={l.title + l.url}><FooterAnchor link={l} className="block py-2 text-sm" /></li>)}
+              </ul>
+            </details>
+          ))}
+          {(email || address) && (
+            <div className="mt-4 space-y-1 text-[13px]">
+              {email && <a href={`mailto:${email}`} className="block break-all">{email}</a>}
+              {address && <p>{address}</p>}
+            </div>
+          )}
+          {socials.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              {socials.map((s) => (
+                <a key={s.label} href={s.href!} target="_blank" rel="noopener noreferrer" aria-label={s.label} className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-primary">
+                  <s.icon className="h-[18px] w-[18px]" />
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="bg-secondary px-[18px] pb-24 pt-4 text-secondary-foreground">
+          {paymentRow}
+          <p className="mt-2.5 text-xs">{copyright}</p>
+          {cookie && <p className="mt-1 text-xs">{cookie}</p>}
         </div>
       </div>
     </footer>
-  );
-};
-
-const SocialIcon = ({ href, label, children }: { href: string | null | undefined; label: string; children: React.ReactNode }) => {
-  if (!href) return null;
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
-      className="zf-soc flex h-10 w-10 items-center justify-center rounded-lg border border-white/30 bg-white/[0.03] hover:border-[var(--zf-accent)] hover:bg-[var(--zf-accent)]/10 hover:shadow-[0_0_22px_-4px_var(--zf-accent)]">
-      {children}
-    </a>
   );
 };
 

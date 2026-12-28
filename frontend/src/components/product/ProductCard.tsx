@@ -9,7 +9,6 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useCart } from '@/contexts/CartContext';
 import { ProductWithDetails } from '@/types/database';
 import SizeSelectionModal from './SizeSelectionModal';
-import WishlistButton from './WishlistButton';
 import { fromPrice, hasOwnPrices, pickVariant } from '@/lib/variantOptions';
 import ProductOfferBadges from './ProductOfferBadges';
 import { CircleCheck, Star, Cpu } from 'lucide-react';
@@ -213,8 +212,6 @@ const ProductCard = ({ product, ratingData, priority = false, cartOnly = false }
             </div>
           )}
         </div>
-
-        <WishlistButton productId={product.id} className="absolute right-4 top-4 sm:right-5 sm:top-5" />
 
         {/* Info section */}
         <div className="flex flex-1 flex-col gap-1 pt-2.5">
