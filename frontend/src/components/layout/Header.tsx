@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Search, Menu, MapPin, User, X, ChevronRight, ChevronDown, Home, Flame, ShoppingBag, LayoutGrid, Compass, Info, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -33,8 +34,8 @@ const Header = () => {
   const location = useLocation();
   useEffect(() => { setSearchOpen(false); }, [location.pathname]);
 
-  // Suggestions: which of the three search boxes has focus, and the highlighted row (-1 = none).
-  const [focused, setFocused] = useState<'' | 'desktop' | 'mobile' | 'drawer'>('');
+  // Suggestions: which of the two search boxes has focus, and the highlighted row (-1 = none).
+  const [focused, setFocused] = useState<'' | 'desktop' | 'mobile'>('');
   const [activeIdx, setActiveIdx] = useState(-1);
   const sugg = useSuggestions(searchQuery);
   useEffect(() => { setActiveIdx(-1); }, [searchQuery]);
@@ -57,10 +58,10 @@ const Header = () => {
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveIdx((i) => (i <= 0 ? rows - 1 : i - 1)); }
     else if (e.key === 'Escape') { setFocused(''); if (searchOpen) setSearchOpen(false); }
   };
-  const box = (which: 'desktop' | 'mobile' | 'drawer', className?: string) => focused === which && sugg.enough && (
+  const box = (which: 'desktop' | 'mobile', className?: string) => focused === which && sugg.enough && (
     <SearchSuggestions items={sugg.items} pending={sugg.pending} text={searchQuery} active={activeIdx} onActive={setActiveIdx} onPick={pick} onAll={goAll} className={className} />
   );
-  const inputProps = (which: 'desktop' | 'mobile' | 'drawer') => ({
+  const inputProps = (which: 'desktop' | 'mobile') => ({
     value: searchQuery, autoComplete: 'off', onKeyDown: onSearchKey,
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value),
     onFocus: () => setFocused(which), onBlur: () => setFocused((f) => (f === which ? '' : f)),
@@ -311,7 +312,8 @@ const Header = () => {
       </div>
 
       {/* ═══ Mobile menu — full screen overlay ═══ */}
-      {mobileMenuOpen && (
+      {/* Portalled to <body>: inside the header it would sit under the bottom menu bar. */}
+      {mobileMenuOpen && createPortal(
         <>
           <div
             className="lg:hidden fixed inset-0 z-[55] bg-foreground/40 backdrop-blur-sm animate-in fade-in duration-200"
@@ -324,20 +326,6 @@ const Header = () => {
               <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Close menu" onClick={() => setMobileMenuOpen(false)}>
                 <X className="h-5 w-5" />
               </Button>
-            </div>
-
-            {/* Mobile search */}
-            <div className="p-3 border-b border-border">
-              <form onSubmit={handleSearch} className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="Search products..."
-                  {...inputProps('drawer')}
-                  className="pl-10 h-10 rounded-xl"
-                />
-                {box('drawer')}
-              </form>
             </div>
 
             {/* Tab switcher */}
@@ -469,7 +457,8 @@ const Header = () => {
               )}
             </div>
           </div>
-        </>
+        </>,
+        document.body,
       )}
     </header>
   );
