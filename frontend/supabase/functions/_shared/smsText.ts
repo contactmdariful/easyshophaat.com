@@ -44,7 +44,7 @@ const STATUS: Record<string, Record<SmsLang, Builder>> = {
     en: ({ n, name }) => [name && `Hi ${name}, your order #${n} is confirmed. We'll notify you when it ships.`, `Your order #${n} is confirmed. We'll notify you when it ships.`],
   },
   shipped: {
-    bn: ({ n, name, code, link }) => [name && link && `${name}, অর্ডার #${n} পাঠানো হয়েছে। ট্র্যাক: ${link}`, link && `অর্ডার #${n} পাঠানো হয়েছে। ট্র্যাক: ${link}`, code && `অর্ডার #${n} পাঠানো হয়েছে। ট্র্যাকিং: ${code}`, code && `অর্ডার #${n} পাঠানো হয়েছে। কোড: ${code}`, `অর্ডার #${n} পাঠানো হয়েছে। ট্র্যাক করুন:`],
+    bn: ({ n, name, code, link }) => [name && link && `${name}, অর্ডার #${n} পাঠানো হয়েছে। ট্র্যাক: ${link}`, link && `অর্ডার #${n} পাঠানো হয়েছে। ট্র্যাক: ${link}`, code && `অর্ডার #${n} পাঠানো হয়েছে। ট্র্যাকিং: ${code}`, code && `অর্ডার #${n} পাঠানো হয়েছে। কোড: ${code}`, code && `অর্ডার #${n} পাঠানো হয়েছে। ${code}`, `অর্ডার #${n} পাঠানো হয়েছে। ট্র্যাক করুন:`],
     en: ({ n, name, code, link }) => [name && link && `Hi ${name}, your order #${n} has shipped. Track: ${link}`, link && `Your order #${n} has shipped. Track: ${link}`, code && `Your order #${n} has shipped. Tracking: ${code}`, `Your order #${n} has shipped. Track at`],
   },
   delivered: {

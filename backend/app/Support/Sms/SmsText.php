@@ -99,7 +99,7 @@ final class SmsText
                 : [$name !== '' ? "Hi $name, your order #$n is confirmed. We'll notify you when it ships." : false, "Your order #$n is confirmed. We'll notify you when it ships."],
             'shipped' => $bn
                 ? [$and($name, $link) ? "$name, অর্ডার #$n পাঠানো হয়েছে। ট্র্যাক: $link" : false, $link !== '' ? "অর্ডার #$n পাঠানো হয়েছে। ট্র্যাক: $link" : false,
-                    $code !== '' ? "অর্ডার #$n পাঠানো হয়েছে। ট্র্যাকিং: $code" : false, $code !== '' ? "অর্ডার #$n পাঠানো হয়েছে। কোড: $code" : false, "অর্ডার #$n পাঠানো হয়েছে। ট্র্যাক করুন:"]
+                    $code !== '' ? "অর্ডার #$n পাঠানো হয়েছে। ট্র্যাকিং: $code" : false, $code !== '' ? "অর্ডার #$n পাঠানো হয়েছে। কোড: $code" : false, $code !== '' ? "অর্ডার #$n পাঠানো হয়েছে। $code" : false, "অর্ডার #$n পাঠানো হয়েছে। ট্র্যাক করুন:"]
                 : [$and($name, $link) ? "Hi $name, your order #$n has shipped. Track: $link" : false, $link !== '' ? "Your order #$n has shipped. Track: $link" : false,
                     $code !== '' ? "Your order #$n has shipped. Tracking: $code" : false, "Your order #$n has shipped. Track at"],
             'delivered' => $bn

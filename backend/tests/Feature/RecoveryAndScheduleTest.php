@@ -30,7 +30,7 @@ class RecoveryAndScheduleTest extends TestCase
 
     private function linkFromMail(): string
     {
-        preg_match('#https://zabely\.com/auth/v1/verify\?\S+#', $this->mails[count($this->mails) - 1]->getTextBody(), $m);
+        preg_match('#https://easyshophaat\.com/auth/v1/verify\?\S+#', $this->mails[count($this->mails) - 1]->getTextBody(), $m);
 
         return $m[0];
     }
