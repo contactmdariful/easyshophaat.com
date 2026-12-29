@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { azBangla } from '@/lib/azBangla';
 import { azCall, type AzMode, type AzOrderView, type AzParcel, type AzPreview } from '@/lib/azizbazar';
 
 const NO_PARCEL: AzParcel = { provider: '', consignment_id: '', tracking_code: '' };
@@ -66,14 +67,14 @@ export function useAzSend(orderId: string) {
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Send to Aziz Bazar</DialogTitle>
-          <DialogDescription>{own ? 'You booked the courier: Aziz Bazar packs the parcel, puts your parcel ID on it and hands it over.' : 'Aziz Bazar calls the customer, books its courier, ships the parcel and collects the money.'}</DialogDescription>
+          <DialogDescription>{own ? 'আপনি কুরিয়ার বুক করেছেন: আজিজ বাজার পার্সেল প্যাক করে আপনার পার্সেল আইডি লাগিয়ে হ্যান্ডওভার করবে।' : 'আজিজ বাজার কাস্টমারকে কল করবে, নিজের কুরিয়ারে বুক করে পার্সেল পাঠাবে এবং টাকা তুলবে। আপনি আগে থেকে বুক করে থাকলে “I already booked my courier” বেছে নিন।'}</DialogDescription>
         </DialogHeader>
         {preview && (
           <div className="space-y-3 text-sm">
-            {preview.mixed && <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900">Only the Aziz Bazar items are sent. Aziz Bazar adds its delivery charge on top of the item amount below.</p>}
+            {preview.mixed && <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900">শুধু আজিজ বাজারের পণ্যগুলো পাঠানো হবে। নিচের পণ্যের দামের সাথে আজিজ বাজার তাদের ডেলিভারি চার্জ যোগ করবে।</p>}
             <fieldset className="grid gap-2 sm:grid-cols-2">
               <legend className="sr-only">Who books the courier</legend>
-              {([['aziz', 'Aziz Bazar books the courier', 'Delivery + packaging is held from prepaid'], ['own', 'I already booked my courier', 'Product cost + packaging is taken from prepaid']] as const).map(([value, title, note]) => (
+              {([['aziz', 'Aziz Bazar books the courier', 'প্রিপেইড থেকে ডেলিভারি + প্যাকেজিং আটকে রাখা হবে'], ['own', 'I already booked my courier', 'প্রিপেইড থেকে পণ্যের দাম + প্যাকেজিং কাটা হবে']] as const).map(([value, title, note]) => (
                 <label key={value} className={`flex cursor-pointer gap-2 rounded-lg border p-2.5 ${mode === value ? 'border-primary bg-primary/5' : ''} ${locked && value === 'aziz' ? 'cursor-not-allowed opacity-50' : ''}`}>
                   <input type="radio" name="az-mode" className="mt-1" checked={mode === value} disabled={locked && value === 'aziz'} onChange={() => { setMode(value); setDirty(true); }} />
                   <span><span className="block font-medium">{title}</span><span className="text-xs text-muted-foreground">{note}</span></span>
@@ -91,7 +92,7 @@ export function useAzSend(orderId: string) {
                   <div className="space-y-1.5"><Label htmlFor="az-tracking">Tracking code</Label>
                     <Input id="az-tracking" value={parcel.tracking_code} disabled={locked} placeholder="Optional" onChange={(e) => change({ tracking_code: e.target.value })} /></div>
                 </div>
-                <p className="text-xs text-muted-foreground">Your courier collects the cash and pays you; returns come to you. Make sure the courier picks the parcel up from Aziz Bazar. After Aziz Bazar hands it over, the prepaid money is not given back.</p>
+                <p className="text-xs text-muted-foreground">আপনার কুরিয়ার টাকা তুলে আপনাকে দেবে, রিটার্নও আপনার কাছে আসবে। কুরিয়ার যেন আজিজ বাজার থেকে পার্সেল পিকআপ করে তা নিশ্চিত করুন। আজিজ বাজার হ্যান্ডওভার করার পর প্রিপেইডের টাকা ফেরত পাওয়া যাবে না।</p>
               </div>
             )}
             <div className="grid grid-cols-2 gap-3">
@@ -102,7 +103,7 @@ export function useAzSend(orderId: string) {
             </div>
             <div className="space-y-1.5"><Label htmlFor="az-notes">Delivery instructions (optional)</Label><Textarea id="az-notes" maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
             {preview.preview?.money && <Money money={preview.preview.money} />}
-            {[...preview.errors, ...(preview.preview?.problems ?? []).map((p) => p.message)].map((m) => <p key={m} className="text-destructive">{m}</p>)}
+            {[...preview.errors, ...(preview.preview?.problems ?? []).map((p) => p.message)].map((m) => <p key={m} className="text-destructive">{azBangla(m)}</p>)}
             {preview.risk && (
               <p className="rounded-md border p-2">Customer record: <strong>{preview.risk.level ?? 'unknown'}</strong>
                 {preview.risk.couriers && ` · couriers ${preview.risk.couriers.delivered}/${preview.risk.couriers.total} delivered`}
