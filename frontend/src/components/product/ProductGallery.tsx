@@ -341,7 +341,7 @@ const ProductGallery = ({ images, videoUrl, productName, discountPercent = 0, fr
       
       {/* Zoom Modal */}
       <Dialog open={isZoomOpen} onOpenChange={setIsZoomOpen}>
-        <DialogContent aria-describedby={undefined} className="max-w-4xl w-full p-0 bg-offer/95 [&>button]:min-h-11 [&>button]:min-w-11 [&>button]:bg-offer/80 [&>button]:text-offer-foreground">
+        <DialogContent aria-describedby={undefined} className="max-w-4xl p-0 bg-offer/95 [&>button]:min-h-11 [&>button]:min-w-11 [&>button]:bg-offer/80 [&>button]:text-offer-foreground">
           <DialogTitle className="sr-only">{productName} — enlarged image</DialogTitle>
           {zoomUrl && (
             <div
