@@ -230,7 +230,7 @@ const hexToHsl = (hex: string): string => {
 const ThemeSettings = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data: themeConfig, isLoading } = useThemeSettings();
+  const { data: themeConfig, isLoading, isLoadingError } = useThemeSettings();
 
   const [theme, setTheme] = useState<ThemeConfig>(defaultTheme);
   const [previewActive, setPreviewActive] = useState(false);
@@ -245,6 +245,7 @@ const ThemeSettings = () => {
 
   const updateThemeMutation = useMutation({
     mutationFn: async (newTheme: ThemeConfig) => {
+      if (isLoadingError) throw new Error('The saved theme could not be loaded. Reload the page before saving.');
       const { data: existing } = await supabase
         .from('site_settings')
         .select('id')

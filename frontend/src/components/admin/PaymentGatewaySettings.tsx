@@ -33,13 +33,14 @@ export default function PaymentGatewaySettings() {
   const [state, setState] = useState<All>({ providers: {} });
   const [testing, setTesting] = useState<string | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isLoadingError } = useQuery({
     queryKey: ['admin-payment-gateways'],
     queryFn: async (): Promise<All> => {
-      const [{ data: row }, { data: old }] = await Promise.all([
+      const [{ data: row, error }, { data: old }] = await Promise.all([
         supabase.from('site_settings').select('value').eq('key', 'payment_gateways').maybeSingle(),
         supabase.from('site_settings').select('value').eq('key', 'payment_gateway_secrets').maybeSingle(),
       ]);
+      if (error) throw error;
       const saved = ((row?.value as unknown as All) ?? { providers: {} });
       const providers = { ...(saved.providers ?? {}) };
       // Carry the earlier UddoktaPay key over so nothing has to be typed again.
@@ -87,6 +88,7 @@ export default function PaymentGatewaySettings() {
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
+  if (isLoadingError) return <p role="alert" className="rounded-md border border-destructive p-3 text-destructive">The saved gateways could not be loaded. Reload the page before saving.</p>;
   if (isLoading) return <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin" /></div>;
 
   return (

@@ -11,7 +11,7 @@ import { useAnnouncementBar, useUpdateAnnouncementBar } from '@/hooks/useAnnounc
 import { toast } from 'sonner';
 
 const AnnouncementBarTab = () => {
-  const { data: config, isLoading } = useAnnouncementBar();
+  const { data: config, isLoading, isLoadingError } = useAnnouncementBar();
   const updateConfig = useUpdateAnnouncementBar();
 
   const [text, setText] = useState('');
@@ -29,6 +29,7 @@ const AnnouncementBarTab = () => {
   }, [config]);
 
   const handleSave = async () => {
+    if (isLoadingError) { toast.error('The saved bar could not be loaded. Reload the page before saving.'); return; }
     try {
       await updateConfig.mutateAsync({ text, is_active: isActive, icon, scroll_speed: scrollSpeed });
       toast.success('Announcement bar settings saved');

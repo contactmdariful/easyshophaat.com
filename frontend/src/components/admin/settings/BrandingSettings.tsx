@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Save, Upload, Trash2, Image as ImageIcon } from 'lucide-react';
-import { Json } from '@/integrations/supabase/types';
+import { saveSettingFields } from '@/lib/saveSettingFields';
 
 interface BrandingConfig {
   logo_url?: string;
@@ -40,7 +40,7 @@ const BrandingSettings = () => {
   const [uploadingSquareLogo, setUploadingSquareLogo] = useState(false);
   const [uploadingFavicon, setUploadingFavicon] = useState(false);
 
-  const { data: siteInfo, isLoading } = useQuery({
+  const { data: siteInfo, isLoading, isLoadingError } = useQuery({
     queryKey: ['admin-site-info-branding'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -56,10 +56,11 @@ const BrandingSettings = () => {
 
   useEffect(() => {
     if (siteInfo) {
-      // Support legacy logo_url as fallback for both header and footer
+      // Support legacy logo_url as fallback for the header
       const legacyLogo = siteInfo.logo_url || '';
       setHeaderLogoUrl(siteInfo.header_logo_url || legacyLogo);
-      setFooterLogoUrl(siteInfo.footer_logo_url || legacyLogo);
+      // Left empty on purpose: an empty footer logo follows the header logo.
+      setFooterLogoUrl(siteInfo.footer_logo_url || '');
       setHeaderLogoHeight(siteInfo.header_logo_height || 36);
       setFooterLogoHeight(siteInfo.footer_logo_height || 32);
       setSquareLogoUrl(siteInfo.square_logo_url || '');
@@ -69,31 +70,9 @@ const BrandingSettings = () => {
 
   const updateBrandingMutation = useMutation({
     mutationFn: async (branding: Partial<BrandingConfig>) => {
-      const updatedInfo = {
-        ...(siteInfo || {}),
-        ...branding,
-        // Keep logo_url in sync with header logo for backward compatibility
-        logo_url: branding.header_logo_url || branding.logo_url,
-      };
-
-      const { data: existing } = await supabase
-        .from('site_settings')
-        .select('id')
-        .eq('key', 'site_info')
-        .maybeSingle();
-
-      if (existing) {
-        const { error } = await supabase
-          .from('site_settings')
-          .update({ value: updatedInfo as unknown as Json })
-          .eq('key', 'site_info');
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from('site_settings')
-          .insert({ key: 'site_info', value: updatedInfo as unknown as Json });
-        if (error) throw error;
-      }
+      // Only the branding fields: the name and contact details in the same row stay as they are.
+      // logo_url follows the header logo for older readers.
+      await saveSettingFields('site_info', { ...branding, logo_url: branding.header_logo_url });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-site-info-branding'] });
@@ -232,7 +211,12 @@ const BrandingSettings = () => {
     );
   }
 
-  const LogoUploadBlock = ({
+  if (isLoadingError) {
+    return <p role="alert" className="rounded-md border border-destructive p-3 text-destructive">The saved branding could not be loaded. Reload the page before changing anything.</p>;
+  }
+
+  // Called as a function, not as <Component>: a component defined here is re-mounted on every change, which breaks the size sliders.
+  const logoBlock = ({
     label,
     description,
     logoUrl,
@@ -340,32 +324,32 @@ const BrandingSettings = () => {
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Header Logo */}
-        <LogoUploadBlock
-          label="Header Logo"
-          description="Displayed in the site header/navigation bar"
-          logoUrl={headerLogoUrl}
-          onRemove={() => setHeaderLogoUrl('')}
-          inputRef={headerLogoInputRef as React.RefObject<HTMLInputElement>}
-          uploading={uploadingHeaderLogo}
-          onUpload={(e) => handleLogoUpload(e, 'header')}
-          heightValue={headerLogoHeight}
-          onHeightChange={setHeaderLogoHeight}
-          heightLabel="Header Logo Height"
-        />
+        {logoBlock({
+          label: "Header Logo",
+          description: "Displayed in the site header/navigation bar",
+          logoUrl: headerLogoUrl,
+          onRemove: () => setHeaderLogoUrl(''),
+          inputRef: headerLogoInputRef as React.RefObject<HTMLInputElement>,
+          uploading: uploadingHeaderLogo,
+          onUpload: (e) => handleLogoUpload(e, 'header'),
+          heightValue: headerLogoHeight,
+          onHeightChange: setHeaderLogoHeight,
+          heightLabel: "Header Logo Height",
+        })}
 
         {/* Footer Logo */}
-        <LogoUploadBlock
-          label="Footer Logo"
-          description="Displayed in the site footer. If empty, header logo will be used."
-          logoUrl={footerLogoUrl}
-          onRemove={() => setFooterLogoUrl('')}
-          inputRef={footerLogoInputRef as React.RefObject<HTMLInputElement>}
-          uploading={uploadingFooterLogo}
-          onUpload={(e) => handleLogoUpload(e, 'footer')}
-          heightValue={footerLogoHeight}
-          onHeightChange={setFooterLogoHeight}
-          heightLabel="Footer Logo Height"
-        />
+        {logoBlock({
+          label: "Footer Logo",
+          description: "Displayed in the site footer. If empty, header logo will be used.",
+          logoUrl: footerLogoUrl,
+          onRemove: () => setFooterLogoUrl(''),
+          inputRef: footerLogoInputRef as React.RefObject<HTMLInputElement>,
+          uploading: uploadingFooterLogo,
+          onUpload: (e) => handleLogoUpload(e, 'footer'),
+          heightValue: footerLogoHeight,
+          onHeightChange: setFooterLogoHeight,
+          heightLabel: "Footer Logo Height",
+        })}
 
         {/* Square Logo Upload */}
         <div className="space-y-4 p-4 rounded-lg border border-border bg-muted/20">
