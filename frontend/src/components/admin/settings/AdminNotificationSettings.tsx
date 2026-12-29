@@ -19,7 +19,7 @@ const AdminNotificationSettings = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: config, isLoading } = useQuery({
+  const { data: config, isLoading, isLoadingError } = useQuery({
     queryKey: ['admin-notification-config'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -44,6 +44,7 @@ const AdminNotificationSettings = () => {
 
   const saveMutation = useMutation({
     mutationFn: async (cfg: AdminNotificationConfig) => {
+      if (isLoadingError) throw new Error('The saved settings could not be loaded. Reload the page before saving.');
       const { data: existing } = await supabase
         .from('site_settings')
         .select('id')

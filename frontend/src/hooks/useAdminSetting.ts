@@ -17,6 +17,7 @@ export function useAdminSetting<T extends object>(key: string, defaults: T) {
   });
   const save = useMutation({
     mutationFn: async (value: T) => {
+      if (query.isLoadingError) throw new Error('The saved settings could not be loaded. Reload the page before saving.');
       const { error } = await supabase.from('site_settings').upsert({ key, value: value as unknown as Json }, { onConflict: 'key' });
       if (error) throw error;
       return value;

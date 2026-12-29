@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { saveSettingFields } from '@/lib/saveSettingFields';
 import PaymentGatewaySettings from '@/components/admin/PaymentGatewaySettings';
 import { testSms } from '@/lib/smsText';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -121,7 +122,7 @@ const Settings = () => {
   const activeTab = searchParams.get('tab') || 'site-info';
 
   // Fetch shipping rates
-  const { data: shippingRates, isLoading: loadingShipping } = useQuery({
+  const { data: shippingRates, isLoading: loadingShipping, isLoadingError: shippingRatesFailed } = useQuery({
     queryKey: ['admin-shipping-rates'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -136,7 +137,7 @@ const Settings = () => {
   });
 
   // Fetch site info
-  const { data: siteInfo, isLoading: loadingSiteInfo } = useQuery({
+  const { data: siteInfo, isLoading: loadingSiteInfo, isLoadingError: siteInfoFailed } = useQuery({
     queryKey: ['admin-site-info'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -151,7 +152,7 @@ const Settings = () => {
   });
 
   // Fetch SMS config
-  const { data: smsConfig, isLoading: loadingSmsConfig } = useQuery({
+  const { data: smsConfig, isLoading: loadingSmsConfig, isLoadingError: smsConfigFailed } = useQuery({
     queryKey: ['admin-sms-config'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -166,7 +167,7 @@ const Settings = () => {
   });
 
   // Fetch inventory alerts config
-  const { data: inventoryAlerts, isLoading: loadingInventoryAlerts } = useQuery({
+  const { data: inventoryAlerts, isLoading: loadingInventoryAlerts, isLoadingError: inventoryAlertsFailed } = useQuery({
     queryKey: ['admin-inventory-alerts'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -211,7 +212,7 @@ const Settings = () => {
   });
 
   // Fetch advance payment config
-  const { data: advancePaymentConfig, isLoading: loadingAdvancePayment } = useQuery({
+  const { data: advancePaymentConfig, isLoading: loadingAdvancePayment, isLoadingError: advancePaymentConfigFailed } = useQuery({
     queryKey: ['admin-advance-payment'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -226,7 +227,7 @@ const Settings = () => {
   });
 
   // Fetch fraud check config
-  const { data: fraudCheckConfig, isLoading: loadingFraudCheck } = useQuery({
+  const { data: fraudCheckConfig, isLoading: loadingFraudCheck, isLoadingError: fraudCheckConfigFailed } = useQuery({
     queryKey: ['admin-fraud-check'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -241,7 +242,7 @@ const Settings = () => {
   });
 
   // Fetch order limit config
-  const { data: orderLimitConfig, isLoading: loadingOrderLimit } = useQuery({
+  const { data: orderLimitConfig, isLoading: loadingOrderLimit, isLoadingError: orderLimitConfigFailed } = useQuery({
     queryKey: ['admin-order-limit'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -256,7 +257,7 @@ const Settings = () => {
   });
 
   // Fetch single-quantity-mode config
-  const { data: singleQtyConfig, isLoading: loadingSingleQty } = useQuery({
+  const { data: singleQtyConfig, isLoading: loadingSingleQty, isLoadingError: singleQtyConfigFailed } = useQuery({
     queryKey: ['admin-single-quantity-mode'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -470,26 +471,8 @@ const Settings = () => {
 
   // Update site info mutation
   const updateSiteInfoMutation = useMutation({
-    mutationFn: async (info: SiteInfo) => {
-      const { data: existing } = await supabase
-        .from('site_settings')
-        .select('id')
-        .eq('key', 'site_info')
-        .maybeSingle();
-
-      if (existing) {
-        const { error } = await supabase
-          .from('site_settings')
-          .update({ value: info as unknown as Json })
-          .eq('key', 'site_info');
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from('site_settings')
-          .insert({ key: 'site_info', value: info as unknown as Json });
-        if (error) throw error;
-      }
-    },
+    // Only the four fields on this page: the logos in the same row stay as they are.
+    mutationFn: (info: Pick<SiteInfo, 'name_en' | 'phone' | 'email' | 'address'>) => saveSettingFields('site_info', info),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-site-info'] });
       queryClient.invalidateQueries({ queryKey: ['site-settings-all'] });
@@ -950,6 +933,9 @@ const Settings = () => {
     }
   }, [siteInfo]);
 
+  // A form filled with blanks because its saved values could not be read would overwrite them on Save.
+  const loadFailed = shippingRatesFailed || siteInfoFailed || smsConfigFailed || inventoryAlertsFailed || advancePaymentConfigFailed || fraudCheckConfigFailed || orderLimitConfigFailed || singleQtyConfigFailed;
+
   // Get page title based on active tab
   const getPageTitle = () => {
     switch (activeTab) {
@@ -1006,6 +992,8 @@ const Settings = () => {
           <h1 className="text-3xl font-bold">{getPageTitle()}</h1>
           <p className="text-muted-foreground">{getPageDescription()}</p>
         </div>
+
+        {loadFailed && <p role="alert" className="rounded-md border border-destructive p-3 text-destructive">Some saved settings could not be loaded. Reload the page before saving anything.</p>}
 
         {activeTab === 'shipping' && (
             <Card>
