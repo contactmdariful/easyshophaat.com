@@ -22,11 +22,11 @@ describe('Aziz Bazar in the orders list', () => {
     expect(call).toHaveBeenCalledWith('azizbazar', { action: 'order_preview', order_id: 'o1' });
   });
 
-  it('has no button once sent or booked with the own courier', () => {
+  it('has no button once sent, and offers the parcel ID for a booked order', () => {
     view({ state: 'sent', number: 'RS-1', stage: 'confirmed' });
-    view({ state: 'booked', number: null, stage: null });
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText(/RS-1/)).toBeTruthy();
-    expect(screen.getByText(/already booked/)).toBeTruthy();
+    view({ state: 'send', booked: true, number: null, stage: null });
+    expect(screen.getByRole('button', { name: /send parcel id/i })).toBeTruthy();
   });
 });

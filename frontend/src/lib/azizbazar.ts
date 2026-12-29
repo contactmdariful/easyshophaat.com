@@ -22,12 +22,13 @@ export interface AzOrderView {
   result?: string;
   sent: null | {
     number: string | null; stage: string | null; unconfirmed: boolean; courier: string | null; tracking_code: string | null; error: string | null;
-    cancel_requested: boolean; external_id: string;
+    cancel_requested: boolean; external_id: string; self_booked?: boolean; parcel_id?: string | null;
     money: null | Partial<Record<'customer_pays' | 'items' | 'delivery' | 'your_cost' | 'packaging' | 'your_profit' | 'prepaid_reserved', number>>;
     notes: { from?: string; text?: string; created_at?: string }[];
   };
 }
 export interface AzPreview {
+  mode?: AzMode; courier?: AzParcel; booked?: boolean; couriers?: string[];
   mixed: boolean; amount: number; amount_type: 'customer_total' | 'sale_amount'; customer_paid: number; errors: string[];
   preview: null | { can_place: boolean; problems: { code: string; message: string }[]; money?: Record<string, number | boolean> };
   risk: null | { level?: string; aziz_bazar?: { orders: number; delivered: number; returned: number }; couriers?: { total: number; delivered: number; success_rate: number } };
@@ -35,7 +36,9 @@ export interface AzPreview {
 
 export const azCall = <T,>(action: string, extra: Record<string, unknown> = {}) => invokeFunction<T>('azizbazar', { action, ...extra });
 
-export type AzListState = { state: 'send' | 'sent' | 'booked' | 'closed'; number: string | null; stage: string | null };
+export type AzListState = { state: 'send' | 'sent' | 'closed'; booked?: boolean; number: string | null; stage: string | null };
+export type AzMode = 'aziz' | 'own';
+export interface AzParcel { provider: string; consignment_id: string; tracking_code: string }
 
 /** Aziz Bazar state of the orders on screen. Orders without an Aziz Bazar item are left out. */
 export function useAzListState(ids: string[]) {

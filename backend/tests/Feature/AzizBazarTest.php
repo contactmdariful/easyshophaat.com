@@ -164,8 +164,10 @@ class AzizBazarTest extends TestCase
         $ask = fn () => $this->api(['action' => 'list', 'order_ids' => [$id, $other, 'x']], $admin)->assertOk();
         $ask()->assertJsonPath("orders.$id.state", 'send')->assertJsonMissingPath("orders.$other");
         DB::table('orders')->where('id', $id)->update(['consignment_id' => 'C1']);
-        $ask()->assertJsonPath("orders.$id.state", 'booked');
+        $ask()->assertJsonPath("orders.$id.state", 'send')->assertJsonPath("orders.$id.booked", true);
         DB::table('orders')->where('id', $id)->update(['status' => 'shipped']);
+        $ask()->assertJsonPath("orders.$id.state", 'send'); // booked, not picked up yet
+        DB::table('orders')->where('id', $id)->update(['status' => 'delivered']);
         $ask()->assertJsonPath("orders.$id.state", 'closed');
     }
 
@@ -187,6 +189,47 @@ class AzizBazarTest extends TestCase
         $this->assertSame('delivered', DB::table('orders')->value('status'));
         AzOrders::applyRemote($id, $this->remoteOrder('confirmed')); // never backwards
         $this->assertSame('delivered', DB::table('orders')->value('status'));
+    }
+
+    public function test_a_parcel_the_shop_booked_goes_with_its_id_and_keeps_the_shops_status(): void
+    {
+        $id = $this->order($this->import()->id);
+        $courier = DB::table('couriers')->where('code', 'steadfast')->value('id');
+        if ($courier === null) {
+            $courier = (string) Str::uuid();
+            DB::table('couriers')->insert(['id' => $courier, 'name' => 'Steadfast', 'code' => 'steadfast']);
+        }
+        DB::table('orders')->where('id', $id)->update(['courier_id' => $courier, 'consignment_id' => 'CN-555', 'tracking_code' => 'TR-555', 'status' => 'shipped']);
+        $h = $this->login('admin');
+        $this->remote['order'] = $this->remoteOrder('pending_confirmation');
+
+        // Letting Aziz Bazar book as well would make a second parcel.
+        $this->api(['action' => 'order_send', 'order_id' => $id, 'mode' => 'aziz'], $h)->assertStatus(422);
+        $this->api(['action' => 'order_send', 'order_id' => $id, 'courier' => ['consignment_id' => 'OTHER-1']], $h)->assertOk()
+            ->assertJsonPath('sent.self_booked', true)->assertJsonPath('sent.parcel_id', 'CN-555');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/orders') && $r['courier'] === ['provider' => 'steadfast', 'consignment_id' => 'CN-555', 'tracking_code' => 'TR-555']);
+        $this->assertNull(DB::table('orders')->value('courier_charge'));
+
+        AzOrders::applyRemote($id, $this->remoteOrder('delivered'));
+        $this->assertSame('shipped', DB::table('orders')->value('status'));
+
+        DB::table('orders')->where('id', $id)->update(['status' => 'delivered']);
+        AzOrders::reportCourier();
+        AzOrders::reportCourier(); // told once
+        $this->assertCount(1, Http::recorded(fn ($r) => str_ends_with($r->url(), '/courier-status') && $r['status'] === 'delivered'));
+    }
+
+    public function test_an_unbooked_order_can_go_with_a_parcel_id_typed_by_staff(): void
+    {
+        $id = $this->order($this->import()->id);
+        if (! DB::table('couriers')->where('code', 'steadfast')->exists()) {
+            DB::table('couriers')->insert(['id' => (string) Str::uuid(), 'name' => 'Steadfast', 'code' => 'steadfast']);
+        }
+        $h = $this->login('admin');
+        $this->remote['order'] = $this->remoteOrder('pending_confirmation');
+        $this->api(['action' => 'order_send', 'order_id' => $id, 'mode' => 'own'], $h)->assertStatus(422);
+        $this->api(['action' => 'order_send', 'order_id' => $id, 'mode' => 'own', 'courier' => ['provider' => 'steadfast', 'consignment_id' => 'CN-9']], $h)->assertOk();
+        $this->assertSame('CN-9', DB::table('orders')->value('consignment_id'));
     }
 
     public function test_a_refused_order_leaves_nothing_and_no_answer_keeps_it_marked(): void

@@ -110,6 +110,9 @@ final class Courier extends EdgeFunction
         }
         // Aziz Bazar ships its own items: an order it has must not be booked here as well.
         if (is_string($orderId) && ($az = \App\Support\AzizBazar\AzOrders::active($orderId))) {
+            if ($az->self_booked && ! $az->mixed) {
+                return $this->json(['error' => 'This parcel is already booked and sent to Aziz Bazar. Do not book it again.'], 422);
+            }
             if (! $az->mixed) {
                 return $this->json(['error' => 'Aziz Bazar is delivering this order. Do not book it with your courier.'], 422);
             }

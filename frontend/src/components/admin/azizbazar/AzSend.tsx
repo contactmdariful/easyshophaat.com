@@ -7,7 +7,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { azCall, type AzOrderView, type AzPreview } from '@/lib/azizbazar';
+import { azCall, type AzMode, type AzOrderView, type AzParcel, type AzPreview } from '@/lib/azizbazar';
+
+const NO_PARCEL: AzParcel = { provider: '', consignment_id: '', tracking_code: '' };
 
 export const errText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
 const MONEY: [string, string][] = [['customer_pays', 'Customer pays'], ['your_cost', 'Your cost'], ['delivery', 'Delivery'], ['packaging', 'Packaging'], ['your_profit', 'Your profit'], ['prepaid_reserved', 'Held from prepaid']];
@@ -30,6 +32,8 @@ export function useAzSend(orderId: string) {
   const [amount, setAmount] = useState('');
   const [paid, setPaid] = useState('');
   const [notes, setNotes] = useState('');
+  const [mode, setMode] = useState<AzMode>('aziz');
+  const [parcel, setParcel] = useState<AzParcel>(NO_PARCEL);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
 
@@ -41,10 +45,10 @@ export function useAzSend(orderId: string) {
       void qc.invalidateQueries({ queryKey: ['admin-orders'] });
     }
   };
-  const extra = () => ({ order_id: orderId, amount, customer_paid: paid, notes });
+  const extra = () => ({ order_id: orderId, amount, customer_paid: paid, notes, mode, ...(mode === 'own' ? { courier: parcel } : {}) });
   const check = (first: boolean) => act(async () => {
     const r = await azCall<AzPreview>('order_preview', first ? { order_id: orderId } : extra());
-    setPreview(r); setAmount(String(r.amount)); setPaid(String(r.customer_paid)); setDirty(false); setOpen(true);
+    setPreview(r); setAmount(String(r.amount)); setPaid(String(r.customer_paid)); setMode(r.mode ?? 'aziz'); setParcel(r.courier ?? NO_PARCEL); setDirty(false); setOpen(true);
   });
   const send = () => act(async () => {
     const r = await azCall<AzOrderView>('order_send', extra());
@@ -52,16 +56,44 @@ export function useAzSend(orderId: string) {
     setOpen(false);
   });
 
+  const change = (next: Partial<AzParcel>) => { setParcel((p) => ({ ...p, ...next })); setDirty(true); };
+  // A parcel the shop has already booked (holding only Aziz Bazar items) can only go with that booking.
+  const locked = !!preview?.booked && !preview.mixed;
+  const own = mode === 'own';
+
   const dialog = (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Send to Aziz Bazar</DialogTitle>
-          <DialogDescription>Aziz Bazar calls the customer, ships the parcel with its own booking and collects the money. Do not use this for a parcel you have already booked yourself.</DialogDescription>
+          <DialogDescription>{own ? 'You booked the courier: Aziz Bazar packs the parcel, puts your parcel ID on it and hands it over.' : 'Aziz Bazar calls the customer, books its courier, ships the parcel and collects the money.'}</DialogDescription>
         </DialogHeader>
         {preview && (
           <div className="space-y-3 text-sm">
             {preview.mixed && <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900">Only the Aziz Bazar items are sent. Aziz Bazar adds its delivery charge on top of the item amount below.</p>}
+            <fieldset className="grid gap-2 sm:grid-cols-2">
+              <legend className="sr-only">Who books the courier</legend>
+              {([['aziz', 'Aziz Bazar books the courier', 'Delivery + packaging is held from prepaid'], ['own', 'I already booked my courier', 'Product cost + packaging is taken from prepaid']] as const).map(([value, title, note]) => (
+                <label key={value} className={`flex cursor-pointer gap-2 rounded-lg border p-2.5 ${mode === value ? 'border-primary bg-primary/5' : ''} ${locked && value === 'aziz' ? 'cursor-not-allowed opacity-50' : ''}`}>
+                  <input type="radio" name="az-mode" className="mt-1" checked={mode === value} disabled={locked && value === 'aziz'} onChange={() => { setMode(value); setDirty(true); }} />
+                  <span><span className="block font-medium">{title}</span><span className="text-xs text-muted-foreground">{note}</span></span>
+                </label>
+              ))}
+            </fieldset>
+            {own && (
+              <div className="space-y-2 rounded-lg border p-2.5">
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="space-y-1.5"><Label htmlFor="az-courier">Courier</Label>
+                    <Input id="az-courier" list="az-couriers" value={parcel.provider} disabled={locked && !!preview.courier?.provider} onChange={(e) => change({ provider: e.target.value })} />
+                    <datalist id="az-couriers">{(preview.couriers ?? []).map((c) => <option key={c} value={c} />)}</datalist></div>
+                  <div className="space-y-1.5"><Label htmlFor="az-parcel">Parcel ID</Label>
+                    <Input id="az-parcel" value={parcel.consignment_id} disabled={locked} onChange={(e) => change({ consignment_id: e.target.value })} /></div>
+                  <div className="space-y-1.5"><Label htmlFor="az-tracking">Tracking code</Label>
+                    <Input id="az-tracking" value={parcel.tracking_code} disabled={locked} placeholder="Optional" onChange={(e) => change({ tracking_code: e.target.value })} /></div>
+                </div>
+                <p className="text-xs text-muted-foreground">Your courier collects the cash and pays you; returns come to you. Make sure the courier picks the parcel up from Aziz Bazar. After Aziz Bazar hands it over, the prepaid money is not given back.</p>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5"><Label htmlFor="az-amount">{preview.amount_type === 'customer_total' ? 'Total the customer pays (with delivery)' : 'Item amount (without delivery)'}</Label>
                 <Input id="az-amount" type="number" min={0} value={amount} onChange={(e) => { setAmount(e.target.value); setDirty(true); }} /></div>
