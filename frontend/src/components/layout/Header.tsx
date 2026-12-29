@@ -34,13 +34,13 @@ const Header = () => {
   const location = useLocation();
   useEffect(() => { setSearchOpen(false); }, [location.pathname]);
 
-  // Suggestions: which of the two search boxes has focus, and the highlighted row (-1 = none).
-  const [focused, setFocused] = useState<'' | 'desktop' | 'mobile'>('');
+  // Suggestions: whether the search box has focus, and the highlighted row (-1 = none).
+  const [focused, setFocused] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
   const sugg = useSuggestions(searchQuery);
   useEffect(() => { setActiveIdx(-1); }, [searchQuery]);
 
-  const finishSearch = () => { setSearchQuery(''); setSearchOpen(false); setMobileMenuOpen(false); setFocused(''); };
+  const finishSearch = () => { setSearchQuery(''); setSearchOpen(false); setMobileMenuOpen(false); setFocused(false); };
   const goAll = () => {
     if (!searchQuery.trim()) return;
     navigate(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
@@ -56,16 +56,13 @@ const Header = () => {
     const rows = sugg.items.length + 1;
     if (e.key === 'ArrowDown') { e.preventDefault(); setActiveIdx((i) => (i + 1) % rows); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveIdx((i) => (i <= 0 ? rows - 1 : i - 1)); }
-    else if (e.key === 'Escape') { setFocused(''); if (searchOpen) setSearchOpen(false); }
+    else if (e.key === 'Escape') { setFocused(false); setSearchOpen(false); }
   };
-  const box = (which: 'desktop' | 'mobile', className?: string) => focused === which && sugg.enough && (
-    <SearchSuggestions items={sugg.items} pending={sugg.pending} text={searchQuery} active={activeIdx} onActive={setActiveIdx} onPick={pick} onAll={goAll} className={className} />
-  );
-  const inputProps = (which: 'desktop' | 'mobile') => ({
+  const inputProps = {
     value: searchQuery, autoComplete: 'off', onKeyDown: onSearchKey,
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value),
-    onFocus: () => setFocused(which), onBlur: () => setFocused((f) => (f === which ? '' : f)),
-  });
+    onFocus: () => setFocused(true), onBlur: () => setFocused(false),
+  };
 
   const siteName = siteInfo?.name_en || 'EasyShopHaat.com';
   const logoUrl = siteInfo?.header_logo_url || siteInfo?.logo_url || '';
@@ -132,10 +129,10 @@ const Header = () => {
         </div>
       ) : null}
 
-      {/* ═══ Main bar: one edge-to-edge row. Desktop: logo, categories, menu, search, account and cart. ═══ */}
-      <div className="border-b border-border bg-background">
+      {/* ═══ Main bar: one edge-to-edge row. Desktop: logo left, categories and menu in the middle, search, account and cart right. ═══ */}
+      <div className="relative border-b border-border bg-background">
         <div className="container mx-auto px-2 sm:px-6 lg:px-5 xl:px-8">
-          <div className="flex h-[58px] items-center gap-1 sm:gap-3 lg:h-[68px] xl:gap-3.5">
+          <div className="flex h-[62px] items-center gap-1 sm:gap-3 lg:grid lg:h-[76px] lg:grid-cols-[1fr_minmax(0,auto)_1fr]">
             {/* Mobile hamburger */}
             <Button
               variant="ghost"
@@ -148,17 +145,17 @@ const Header = () => {
             </Button>
 
             {/* Logo */}
-            <Link to="/" className="shrink-0">
+            <Link to="/" className="min-w-0 shrink-0 lg:justify-self-start">
               {logoUrl ? (
                 <img
-                  src={getOptimizedImageUrl(logoUrl, 180, 80)}
-                  srcSet={`${getOptimizedImageUrl(logoUrl, 180, 80)} 1x, ${getOptimizedImageUrl(logoUrl, 360, 80)} 2x`}
+                  src={getOptimizedImageUrl(logoUrl, 260, 80)}
+                  srcSet={`${getOptimizedImageUrl(logoUrl, 260, 80)} 1x, ${getOptimizedImageUrl(logoUrl, 520, 80)} 2x`}
                   alt={siteName}
                   width={180}
                   height={50}
                   decoding="async"
-                  style={{ height: `${siteInfo?.header_logo_height || 36}px` }}
-                  className={cn("max-h-8 w-auto max-w-[120px] object-contain sm:max-h-11 sm:max-w-[180px] lg:max-w-[150px] xl:max-w-[200px]", siteInfoLoading && !siteInfo && "invisible")}
+                  style={{ '--logo-h': `${siteInfo?.header_logo_height || 36}px` } as React.CSSProperties}
+                  className={cn("h-[calc(var(--logo-h)*1.2)] max-h-12 w-auto max-w-[calc(100vw-204px)] object-contain object-left sm:max-w-[220px] lg:h-[calc(var(--logo-h)*1.4)] lg:max-h-[56px] lg:max-w-[180px] xl:max-w-[250px]", siteInfoLoading && !siteInfo && "invisible")}
                 />
               ) : (
                 <span className={cn("block whitespace-nowrap text-lg font-extrabold tracking-tight text-secondary xl:text-[22px]", siteInfoLoading && !siteInfo && "invisible")}>
@@ -167,9 +164,10 @@ const Header = () => {
               )}
             </Link>
 
+            <div className="hidden h-full min-w-0 items-center gap-2 lg:flex xl:gap-3.5">
             {/* Categories dropdown (outside the scrolling link list, so the menu is never clipped) */}
             <div
-              className="relative hidden h-full shrink-0 items-center lg:flex"
+              className="relative flex h-full shrink-0 items-center"
               onMouseEnter={() => setCategoryDropdownOpen(true)}
               onMouseLeave={() => setCategoryDropdownOpen(false)}
             >
@@ -231,7 +229,7 @@ const Header = () => {
             </div>
 
             {/* Desktop menu — the current page is underlined */}
-            <nav aria-label="Main" className="hidden h-full min-w-0 items-center overflow-x-auto lg:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <nav aria-label="Main" className="flex h-full min-w-0 items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {navItems.map((item) => {
                 const active = isNavActive(item.url);
                 return (
@@ -250,28 +248,15 @@ const Header = () => {
               })}
             </nav>
 
-            {/* Desktop search — compact, gives up width first on smaller screens */}
-            <form onSubmit={handleSearch} role="search" className="relative ml-auto hidden h-[42px] w-[180px] min-w-[120px] shrink rounded-lg xl:w-[270px] border border-border bg-muted/50 focus-within:border-primary lg:flex">
-              <input
-                type="search"
-                aria-label="Search products"
-                placeholder="Search products..."
-                {...inputProps('desktop')}
-                className="w-full min-w-0 flex-1 rounded-l-lg bg-transparent px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-              />
-              <button type="submit" aria-label="Search" className="flex w-11 shrink-0 items-center justify-center rounded-r-[7px] bg-primary text-primary-foreground transition-colors hover:bg-primary/90">
-                <Search className="h-[18px] w-[18px]" />
-              </button>
-              {box('desktop', 'left-auto min-w-[22rem]')}
-            </form>
+            </div>
 
             {/* Actions — right side */}
-            <div className="ml-auto flex shrink-0 items-center lg:ml-0">
-              {/* Mobile: search icon opens the search box under the bar */}
+            <div className="ml-auto flex shrink-0 items-center lg:ml-0 lg:justify-self-end">
+              {/* The search icon opens the search box under the bar */}
               <Button
                 variant="ghost"
                 size="icon"
-                className={cn("h-11 w-11 lg:hidden", searchOpen && "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground")}
+                className={cn("h-11 w-11", searchOpen && "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground")}
                 aria-label={searchOpen ? "Close search" : "Search"}
                 aria-expanded={searchOpen}
                 onClick={() => setSearchOpen((o) => !o)}
@@ -292,23 +277,31 @@ const Header = () => {
             </div>
           </div>
 
-          {/* Mobile and tablet: slides open under the bar when the search icon is tapped */}
-          {searchOpen && (
-            <form onSubmit={handleSearch} className="relative pb-2.5 animate-in fade-in slide-in-from-top-1 duration-150 lg:hidden">
-              <Search className="pointer-events-none absolute left-3.5 top-[calc(50%-0.3125rem)] h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="search"
-                enterKeyHint="search"
-                placeholder="Search products, brands…"
-                aria-label="Search products"
-                {...inputProps('mobile')}
-                className="h-11 rounded-full border-border/70 bg-muted/60 pl-10 pr-4 text-base focus-visible:ring-1 focus-visible:ring-primary"
-                autoFocus
-              />
-              {box('mobile', 'top-[calc(100%-0.25rem)]')}
-            </form>
-          )}
         </div>
+
+        {/* Slides open under the bar when the search icon is tapped */}
+        {searchOpen && (
+          <div className="absolute inset-x-0 top-full border-b border-border bg-background shadow-lg animate-in fade-in slide-in-from-top-2 duration-200">
+            <form onSubmit={handleSearch} role="search" className="relative mx-auto flex max-w-2xl gap-2 px-3 py-3 lg:py-4">
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="search"
+                  enterKeyHint="search"
+                  placeholder="Search products, brands…"
+                  aria-label="Search products"
+                  {...inputProps}
+                  className="h-11 rounded-full border-border/70 bg-muted/60 pl-10 pr-4 text-base focus-visible:ring-1 focus-visible:ring-primary"
+                  autoFocus
+                />
+                {focused && sugg.enough && (
+                  <SearchSuggestions items={sugg.items} pending={sugg.pending} text={searchQuery} active={activeIdx} onActive={setActiveIdx} onPick={pick} onAll={goAll} className="top-[calc(100%+0.5rem)]" />
+                )}
+              </div>
+              <Button type="submit" className="hidden h-11 rounded-full px-6 sm:inline-flex">Search</Button>
+            </form>
+          </div>
+        )}
       </div>
 
       {/* ═══ Mobile menu — full screen overlay ═══ */}
