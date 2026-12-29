@@ -43,6 +43,7 @@ export default function AzizBazarOrderCard({ orderId }: { orderId: string }) {
         <ul>{data.lines.map((l, i) => <li key={i}>{l.name} × {l.quantity}</li>)}</ul>
         {data.mixed && <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900">This order also has your own products. They travel as a separate parcel, so check that the customer is not charged delivery twice. Update this order's status yourself.</p>}
         {sent?.number && <p><strong>{sent.number}</strong>{sent.courier && ` · ${sent.courier}`}{sent.tracking_code && ` · Tracking ${sent.tracking_code}`}</p>}
+        {sent?.self_booked && <p className="rounded-md border p-2">Your courier booking · Parcel ID <strong>{sent.parcel_id}</strong>. Aziz Bazar packs and hands it over; update and collect through your courier.</p>}
         {sent?.money && <Money money={sent.money} />}
         {sent?.cancel_requested && sent.stage !== 'cancelled' && <p className="text-amber-700">Cancellation requested. Aziz Bazar's team will decide.</p>}
         {sent?.error && <p className="text-destructive">{sent.error}</p>}
@@ -51,7 +52,7 @@ export default function AzizBazarOrderCard({ orderId }: { orderId: string }) {
           {canSend && data.has_items && <Button size="sm" disabled={busy} onClick={azSend.start}>{busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Send to Aziz Bazar</Button>}
           {sent && <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(() => azCall('order_refresh', { order_id: orderId }))}>Refresh status</Button>}
           {open_ && !sent.unconfirmed && !sent.cancel_requested && (
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => { if (window.confirm(data.mixed ? 'Cancel this order at Aziz Bazar?' : 'Cancel this order at Aziz Bazar? The shop order is also marked Cancelled.')) void act(async () => { const r = await azCall<AzOrderView>('order_cancel', { order_id: orderId }); toast.success(r.result === 'cancelled' ? 'Cancelled at Aziz Bazar' : 'Cancellation requested'); }); }}>Cancel there</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => { if (window.confirm(sent.self_booked ? 'Cancel this order at Aziz Bazar? Your courier booking is not cancelled; cancel it with your courier. Money comes back to prepaid only if the parcel has not been handed over.' : data.mixed ? 'Cancel this order at Aziz Bazar?' : 'Cancel this order at Aziz Bazar? The shop order is also marked Cancelled.')) void act(async () => { const r = await azCall<AzOrderView>('order_cancel', { order_id: orderId }); toast.success(r.result === 'cancelled' ? 'Cancelled at Aziz Bazar' : 'Cancellation requested'); }); }}>Cancel there</Button>
           )}
         </div>
         {open_ && !sent.unconfirmed && (

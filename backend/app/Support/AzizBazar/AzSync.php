@@ -17,6 +17,11 @@ final class AzSync
         }
         self::cancellations($out);
         self::orders($out);
+        try {
+            AzOrders::reportCourier();
+        } catch (\Throwable $e) {
+            self::fail($out, 'Courier status', $e);
+        }
         if ($stock) {
             self::stock($out);
             self::newProducts($out);
