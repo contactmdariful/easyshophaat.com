@@ -18,7 +18,7 @@ const TOGGLES: [keyof FooterDesign, string][] = [
 
 /** What the footer shows: sections, the optional payment image and the cookie link. Colours follow the site theme. */
 export default function FooterDesignCard() {
-  const { data: settings, isLoading } = useFooterSettings();
+  const { data: settings, isLoading, isLoadingError } = useFooterSettings();
   const update = useUpdateFooterSettings();
   const [d, setD] = useState<FooterDesign>(DEFAULT_FOOTER_DESIGN);
   const [img, setImg] = useState('');
@@ -47,6 +47,8 @@ export default function FooterDesignCard() {
   };
 
   const save = async () => {
+    // Saving the untouched defaults would replace the stored footer design.
+    if (isLoadingError) { toast.error('Saved footer design could not be loaded. Reload the page first.'); return; }
     try { await update.mutateAsync({ design: JSON.stringify(d), payment_image_url: img || null }); toast.success('Footer design saved'); }
     catch { toast.error('Failed to save'); }
   };
