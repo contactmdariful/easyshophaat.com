@@ -64,7 +64,7 @@ export function useAzSend(orderId: string) {
 
   const dialog = (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Send to Aziz Bazar</DialogTitle>
           <DialogDescription>{own ? 'আপনি কুরিয়ার বুক করেছেন: আজিজ বাজার পার্সেল প্যাক করে আপনার পার্সেল আইডি লাগিয়ে হ্যান্ডওভার করবে।' : 'আজিজ বাজার কাস্টমারকে কল করবে, নিজের কুরিয়ারে বুক করে পার্সেল পাঠাবে এবং টাকা তুলবে। আপনি আগে থেকে বুক করে থাকলে “I already booked my courier” বেছে নিন।'}</DialogDescription>
