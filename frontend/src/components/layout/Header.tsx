@@ -11,6 +11,7 @@ import { useSiteInfo } from '@/hooks/useSettings';
 import { useHeaderMenu } from '@/hooks/useMenus';
 import { useAnnouncementBar } from '@/hooks/useAnnouncementBar';
 import { useCategoryTree } from '@/hooks/useCategoryTree';
+import CategoryDropdown from '@/components/layout/CategoryDropdown';
 import CartPopover from './CartPopover';
 import { cn } from '@/lib/utils';
 import { getOptimizedImageUrl } from '@/lib/imageUtils';
@@ -170,6 +171,7 @@ const Header = () => {
               className="relative flex h-full shrink-0 items-center"
               onMouseEnter={() => setCategoryDropdownOpen(true)}
               onMouseLeave={() => setCategoryDropdownOpen(false)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setCategoryDropdownOpen(false); }}
             >
               <button type="button" aria-expanded={categoryDropdownOpen} onClick={() => setCategoryDropdownOpen((o) => !o)} className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-2.5 xl:px-3 text-[13px] font-bold text-primary-foreground transition-colors hover:bg-primary/90 xl:text-sm">
                 <LayoutGrid className="h-4 w-4" />
@@ -177,54 +179,8 @@ const Header = () => {
                 <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", categoryDropdownOpen && "rotate-180")} />
               </button>
 
-              {/* Mega dropdown */}
               {categoryDropdownOpen && (
-                <div className="absolute left-0 top-full z-50 text-sm">
-                  <div className="w-[320px] bg-card border border-border/60 rounded-2xl shadow-2xl py-2 animate-in fade-in slide-in-from-top-2 duration-150">
-                    {categoryTree?.map((cat) => (
-                      <div key={cat.id} className="relative group/cat">
-                        <Link
-                          to={`/category/${cat.slug}`}
-                          className="flex items-center justify-between px-4 py-2.5 text-sm text-foreground hover:bg-primary/5 hover:text-primary transition-colors rounded-lg mx-1"
-                          onClick={() => setCategoryDropdownOpen(false)}
-                        >
-                          <div className="flex items-center gap-3">
-                            {cat.image_url ? (
-                              <img src={getOptimizedImageUrl(cat.image_url, 64)} alt={cat.name_en} className="h-8 w-8 rounded-xl object-cover border border-border/50" loading="lazy" decoding="async" width={32} height={32} />
-                            ) : (
-                              <span className="h-8 w-8 rounded-xl bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">{cat.name_en.charAt(0)}</span>
-                            )}
-                            <span className="font-medium">{cat.name_en}</span>
-                          </div>
-                          {cat.children.length > 0 && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
-                        </Link>
-                        {cat.children.length > 0 && (
-                          <div className="hidden group-hover/cat:block absolute left-full top-0 min-w-[220px] bg-card border border-border rounded-2xl shadow-xl py-2 ml-1">
-                            {cat.children.map((child) => (
-                              <Link
-                                key={child.id}
-                                to={`/category/${child.slug}`}
-                                className="block px-4 py-2.5 text-sm text-foreground hover:bg-primary/5 hover:text-primary transition-colors rounded-lg mx-1"
-                                onClick={() => setCategoryDropdownOpen(false)}
-                              >
-                                {child.name_en}
-                              </Link>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                    <div className="border-t border-border mt-1 pt-1 mx-1">
-                      <Link
-                        to="/shop"
-                        className="block px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition-colors rounded-lg"
-                        onClick={() => setCategoryDropdownOpen(false)}
-                      >
-                        View All Products →
-                      </Link>
-                    </div>
-                  </div>
-                </div>
+                <CategoryDropdown categories={categoryTree ?? []} onNavigate={() => setCategoryDropdownOpen(false)} />
               )}
             </div>
 
